@@ -185,7 +185,7 @@ internal static class PageSelectorBar
         if (OverlayDrag.ConsumeClickWithoutDrag(clicked))
             onCollapse?.Invoke();
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip(PanelCollapse.Label);
+            PanelUiTooltip.Show(PanelCollapse.Label);
     }
 
     private static void DrawLockButton(PanelUiStyleConfig style, float actionButtonWidth)
@@ -229,22 +229,18 @@ internal static class PageSelectorBar
     {
         var size = new Vector2(actionButtonWidth, actionButtonWidth);
 
-        using (isEditingPageName
-            ? ImRaii.PushColor(ImGuiCol.Button, style.ButtonBgHoverColor)
-            : null)
+        var clicked = CenteredIconButton.Draw(
+            FontAwesomeIcon.Pen,
+            "##eqpEditPage",
+            size,
+            style.TextColor,
+            style.TextHoverColor,
+            backgroundColor: isEditingPageName ? style.ButtonBgHoverColor : null);
+        if (OverlayDrag.ConsumeClickWithoutDrag(clicked))
         {
-            var clicked = CenteredIconButton.Draw(
-                    FontAwesomeIcon.Pen,
-                    "##eqpEditPage",
-                    size,
-                    style.TextColor,
-                    style.TextHoverColor);
-            if (OverlayDrag.ConsumeClickWithoutDrag(clicked))
-            {
-                isEditingPageName = !isEditingPageName;
-                if (!isEditingPageName)
-                    ImGui.CloseCurrentPopup();
-            }
+            isEditingPageName = !isEditingPageName;
+            if (!isEditingPageName)
+                ImGui.CloseCurrentPopup();
         }
     }
 

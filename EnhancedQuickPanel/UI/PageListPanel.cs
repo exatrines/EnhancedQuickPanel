@@ -5,7 +5,7 @@ using EnhancedQuickPanel.Services;
 
 namespace EnhancedQuickPanel.UI;
 
-/// <summary>Sidebar panel that lists pages in edit mode with add, remove, rename, and reorder controls.</summary>
+// Edit-mode page list: add, rename, reorder, and delete.
 internal static class PageListPanel
 {
     private const int MaxVisibleRows = 8;

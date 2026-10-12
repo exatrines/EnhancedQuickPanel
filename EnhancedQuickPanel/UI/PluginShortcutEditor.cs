@@ -1,9 +1,9 @@
-using Dalamud.Interface.Utility.Raii;
 using EnhancedQuickPanel.Models;
 using EnhancedQuickPanel.Services;
 
 namespace EnhancedQuickPanel.UI;
 
+// Plugin slot name and missing-plugin warning.
 internal static class PluginShortcutEditor
 {
     public static void DrawUnavailableWarning(PanelSlot slot)
@@ -14,18 +14,7 @@ internal static class PluginShortcutEditor
         ImGui.TextWrapped(T("shortcut.unavailable"));
     }
 
-    public static void DrawCurrentName(PanelSlot slot, float? width = null)
-    {
-        var preview = PreviewLabel(slot);
-        if (width is { } nameWidth)
-            ImGui.PushItemWidth(nameWidth);
-        using (ImRaii.Disabled())
-            ImGui.InputText("##eqpSlotEditorPluginName", ref preview, 128, ImGuiInputTextFlags.ReadOnly);
-        if (width is not null)
-            ImGui.PopItemWidth();
-    }
-
-    private static string PreviewLabel(PanelSlot slot)
+    public static string DisplayName(PanelSlot slot)
     {
         var installed = PluginShortcuts.ListPickerEntries();
         for (var i = 0; i < installed.Count; i++)

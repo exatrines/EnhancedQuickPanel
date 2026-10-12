@@ -40,31 +40,19 @@ internal static class DalamudShortcuts
             : T("slot.kind.dalamud");
     }
 
-    public static void DrawCombo(PanelSlot slot, float? width = null, string id = "##eqpDalamud")
+    public static void Assign(PanelSlot slot, DalamudCommand entry)
     {
-        var preview = TryGet(slot.DalamudShortcut, out var selected)
-            ? T(selected.LabelKey)
-            : T("slot.kind.dalamud");
-        if (width is { } comboWidth)
-            ImGui.PushItemWidth(comboWidth);
-        if (ImGui.BeginCombo(id, preview))
-        {
-            foreach (var entry in All)
-            {
-                if (ImGui.Selectable(T(entry.LabelKey), entry.Kind == slot.DalamudShortcut)
-                    && entry.Kind != slot.DalamudShortcut)
-                {
-                    slot.Kind = PanelSlotKind.Dalamud;
-                    slot.DalamudShortcut = entry.Kind;
-                    slot.TextBody = string.Empty;
-                    slot.IconId = 0;
-                    Config.Save();
-                }
-            }
-            ImGui.EndCombo();
-        }
-        if (width is not null)
-            ImGui.PopItemWidth();
+        slot.Label = string.Empty;
+        slot.CommandType = 0;
+        slot.CommandId = 0;
+        slot.MacroSet = 0;
+        slot.MacroIndex = 0;
+        slot.ResetPluginShortcut();
+        slot.Kind = PanelSlotKind.Dalamud;
+        slot.DalamudShortcut = entry.Kind;
+        slot.TextBody = string.Empty;
+        slot.IconId = 0;
+        Config.Save();
     }
 
     public static void Execute(PanelSlot slot)

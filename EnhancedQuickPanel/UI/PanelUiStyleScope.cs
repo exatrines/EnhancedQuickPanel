@@ -56,13 +56,15 @@ internal readonly struct PanelUiEditFieldStyleScope : IDisposable
 /// <summary>Applies the configured panel-UI button colors within a using scope.</summary>
 internal readonly struct PanelUiButtonStyleScope : IDisposable
 {
+    private readonly ImRaii.StyleDisposable? _frameBorder;
     private readonly ImRaii.ColorDisposable? _button;
     private readonly ImRaii.ColorDisposable? _buttonHovered;
     private readonly ImRaii.ColorDisposable? _buttonActive;
 
     public PanelUiButtonStyleScope(PanelUiStyleConfig style)
     {
-        _button = ImRaii.PushColor(ImGuiCol.Button, style.ButtonBgColor);
+        _frameBorder = ImRaii.PushStyle(ImGuiStyleVar.FrameBorderSize, 0f);
+        _button = ImRaii.PushColor(ImGuiCol.Button, Vector4.Zero);
         _buttonHovered = ImRaii.PushColor(ImGuiCol.ButtonHovered, style.ButtonBgHoverColor);
         _buttonActive = ImRaii.PushColor(ImGuiCol.ButtonActive, style.ButtonBgHoverColor);
     }
@@ -72,6 +74,7 @@ internal readonly struct PanelUiButtonStyleScope : IDisposable
         _buttonActive?.Dispose();
         _buttonHovered?.Dispose();
         _button?.Dispose();
+        _frameBorder?.Dispose();
     }
 }
 
@@ -231,10 +234,8 @@ internal static class ContextMenuItem
             itemWidth = Math.Max(0f, style.Width - style.Padding * 2f);
         var itemHeight = contentHeight + padding.Y * 2f;
 
-        if (!enabled)
-            ImGui.PushStyleVar(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * 0.6f);
-
         bool clicked;
+        using (ImRaii.Disabled(!enabled))
         using (ImRaii.PushId(id))
         using (ImRaii.PushStyle(ImGuiStyleVar.FramePadding, padding))
         using (ImRaii.PushColor(ImGuiCol.Header, style.ButtonBgColor))
@@ -249,10 +250,10 @@ internal static class ContextMenuItem
 
             var hovered = ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled);
             if (!enabled && hovered && !string.IsNullOrEmpty(disabledTooltip))
-                ImGui.SetTooltip(disabledTooltip);
+                PanelUiTooltip.Show(disabledTooltip);
 
             var textColor = !enabled
-                ? style.TextColor
+                ? PanelUiTextStyle.GrayOut(style.TextColor)
                 : hovered ? style.TextHoverColor : style.TextColor;
             var color = ImGui.ColorConvertFloat4ToU32(textColor);
             var rectMin = ImGui.GetItemRectMin();
@@ -279,10 +280,48 @@ internal static class ContextMenuItem
             }
         }
 
-        if (!enabled)
-            ImGui.PopStyleVar();
-
         return clicked && enabled;
+    }
+}
+
+/// <summary>Shared list frame for slot-editor pickers.</summary>
+internal static class PanelUiPickerList
+{
+    public const float Padding = 4f;
+
+    public static bool Begin(string id)
+    {
+        var style = Config.PanelUi;
+        var height = Math.Max(80f, ImGui.GetContentRegionAvail().Y);
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(Padding, Padding));
+        ImGui.PushStyleColor(ImGuiCol.ChildBg, style.FieldBgColor);
+        ImGui.PushStyleColor(ImGuiCol.Border, style.ButtonBgColor);
+        var open = ImGui.BeginChild(id, new Vector2(-1f, height), true);
+        ImGui.PopStyleColor(2);
+        ImGui.PopStyleVar();
+        return open;
+    }
+
+    public static void DrawSearch(string id, string hint, ref string search)
+    {
+        ImGui.SetNextItemWidth(-1f);
+        using (PanelUiTextStyle.PushInputText(Config.PanelUi, id))
+        {
+            ImGui.InputTextWithHint(id, hint, ref search, 128);
+            PanelUiTextStyle.NotifyInputHover(id);
+        }
+    }
+}
+
+/// <summary>Chrome tooltips that match the slot/page editor popup colors.</summary>
+internal static class PanelUiTooltip
+{
+    public static void Show(string text)
+    {
+        var style = Config.PanelUi;
+        using (ImRaii.PushColor(ImGuiCol.PopupBg, style.DropdownBgColor))
+        using (ImRaii.PushColor(ImGuiCol.Text, style.TextColor))
+            ImGui.SetTooltip(text);
     }
 }
 
@@ -290,6 +329,9 @@ internal static class ContextMenuItem
 internal static class PanelUiTextStyle
 {
     private static uint _hoveredInputId;
+
+    public static Vector4 GrayOut(Vector4 color) =>
+        new(color.X, color.Y, color.Z, color.W * 0.7f);
 
     public static ImRaii.ColorDisposable PushText(PanelUiStyleConfig style) =>
         ImRaii.PushColor(ImGuiCol.Text, style.TextColor);

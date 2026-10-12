@@ -186,10 +186,22 @@ internal static class PluginShortcuts
     internal static void Assign(PanelSlot slot, InstalledPluginEntry entry)
     {
         var nameChanged = entry.Plugin.InternalName != slot.PluginInternalName;
+        slot.Label = string.Empty;
+        slot.CommandType = 0;
+        slot.CommandId = 0;
+        slot.MacroSet = 0;
+        slot.MacroIndex = 0;
+        slot.ResetDalamudShortcut();
+        if (slot.Kind != PanelSlotKind.Plugin || nameChanged)
+        {
+            slot.ResetPluginShortcut();
+            slot.IconId = 0;
+        }
+
+        slot.Kind = PanelSlotKind.Plugin;
         slot.PluginInternalName = entry.Plugin.InternalName;
         slot.PluginWorkingPluginId = entry.WorkingId;
-        if (nameChanged)
-            slot.IconId = 0;
+        slot.TextBody = string.Empty;
         Config.Save();
     }
 

@@ -6,62 +6,91 @@ using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 
 namespace EnhancedQuickPanel.UI;
 
-// Slot content editor shown beside the panel grid.
+// Slot editor: kind combo, name field, and content pickers.
+internal enum SlotEditorContent
+{
+    TextCommand,
+    Dalamud,
+    Plugin,
+    Action,
+    Item,
+    GearSet,
+    FieldMarker,
+    TargetMarker,
+    Macro,
+}
+
 internal static class SlotEditor
 {
-    private static byte _previewMacroSet = byte.MaxValue;
-    private static byte _previewMacroIndex = byte.MaxValue;
-    private static bool _previewAvailable;
-    private static string _previewStatusMessage = string.Empty;
-    private static string _previewMacroBodyText = string.Empty;
-
-    private static readonly PanelSlotKind[] EditableKinds =
+    private static readonly SlotEditorContent[] Contents =
     [
-        PanelSlotKind.TextCommand,
-        PanelSlotKind.Dalamud,
-        PanelSlotKind.Plugin,
+        SlotEditorContent.TextCommand,
+        SlotEditorContent.Dalamud,
+        SlotEditorContent.Plugin,
+        SlotEditorContent.Action,
+        SlotEditorContent.Item,
+        SlotEditorContent.GearSet,
+        SlotEditorContent.FieldMarker,
+        SlotEditorContent.TargetMarker,
+        SlotEditorContent.Macro,
     ];
+
+    private static PanelSlot? _comboSlot;
+    private static SlotEditorContent _comboContent;
+    private static bool _comboOverride;
 
     public static void Draw(PanelSlot slot, ref bool slotEditorExpanded)
     {
         OutlineColorPicker.NotifySlot(slot);
         FontAwesomePicker.NotifySlot(slot);
-        DrawHeaderBar(slot, ref slotEditorExpanded);
-        if (FontAwesomePicker.IsOpenFor(slot))
+        var content = CurrentContent(slot);
+        DrawHeaderBar(slot, ref slotEditorExpanded, content);
+        using (new PanelUiEditFieldStyleScope(Config.PanelUi))
         {
-            using (new PanelUiEditFieldStyleScope(Config.PanelUi))
+            if (FontAwesomePicker.IsOpenFor(slot))
+            {
                 FontAwesomePicker.DrawEmbedded(slot, slotEditorExpanded);
-            return;
-        }
+                return;
+            }
 
-        if (OutlineColorPicker.IsOpenFor(slot))
-        {
-            using (new PanelUiEditFieldStyleScope(Config.PanelUi))
+            if (OutlineColorPicker.IsOpenFor(slot))
+            {
                 OutlineColorPicker.DrawEmbedded(slot);
-            return;
-        }
+                return;
+            }
 
-        if (slot.Kind == PanelSlotKind.Plugin)
-        {
-            using (new PanelUiEditFieldStyleScope(Config.PanelUi))
-            using (PanelUiTextStyle.PushText(Config.PanelUi))
-                PluginShortcutEditor.DrawUnavailableWarning(slot);
-
-            using (new PanelUiEditFieldStyleScope(Config.PanelUi))
-                PluginShortcutPicker.DrawEmbedded(slot);
+            switch (content)
+            {
+                case SlotEditorContent.Action:
+                case SlotEditorContent.Item:
+                case SlotEditorContent.GearSet:
+                case SlotEditorContent.FieldMarker:
+                case SlotEditorContent.TargetMarker:
+                case SlotEditorContent.Macro:
+                    HotbarSlotPicker.DrawEmbedded(slot, content, slotEditorExpanded);
+                    break;
+                case SlotEditorContent.Dalamud:
+                    DalamudShortcutPicker.DrawEmbedded(slot);
+                    break;
+                case SlotEditorContent.Plugin:
+                    using (PanelUiTextStyle.PushText(Config.PanelUi))
+                        PluginShortcutEditor.DrawUnavailableWarning(slot);
+                    PluginShortcutPicker.DrawEmbedded(slot);
+                    break;
+                case SlotEditorContent.TextCommand:
+                    DrawTextArea(slot);
+                    break;
+            }
         }
-        else if (IsTextCommandEditorSlot(slot))
-            DrawTextArea(slot);
-        else if (slot.Kind == PanelSlotKind.Macro)
-            DrawMacroContent(slot);
     }
 
-    private static void DrawHeaderBar(PanelSlot slot, ref bool slotEditorExpanded)
+    private static void DrawHeaderBar(PanelSlot slot, ref bool slotEditorExpanded, SlotEditorContent content)
     {
         var style = Config.PanelUi;
-        var isPlugin = slot.Kind == PanelSlotKind.Plugin;
-        var isDalamud = slot.Kind == PanelSlotKind.Dalamud;
-        var iconInteractive = IsTextCommandEditorSlot(slot) || isPlugin || isDalamud;
+        var isPlugin = content == SlotEditorContent.Plugin;
+        var iconInteractive = content is SlotEditorContent.TextCommand
+            or SlotEditorContent.Plugin
+            or SlotEditorContent.Dalamud;
         var trailingButtonCount = isPlugin ? 1 : 2;
         var blockHeight = ImGui.GetFrameHeight() * 2f + ImGui.GetStyle().ItemSpacing.Y;
         var iconButtonSize = new Vector2(blockHeight, blockHeight);
@@ -113,34 +142,24 @@ internal static class SlotEditor
             }
 
             ImGui.SameLine(0f, spacing);
-            var kindPos = ImGui.GetCursorPos();
-            if (CanSwitchKind(slot))
-            {
-                ImGui.PushItemWidth(kindRowWidth);
-                DrawKindCombo(slot);
-                ImGui.PopItemWidth();
-            }
-            else
-            {
-                ImGui.TextUnformatted(ResolveKindLabel(slot));
-                ImGui.SetCursorPos(new Vector2(kindPos.X + kindRowWidth, kindPos.Y));
-            }
+            ImGui.PushItemWidth(kindRowWidth);
+            DrawKindCombo(slot);
+            ImGui.PopItemWidth();
+            content = CurrentContent(slot);
+            isPlugin = content == SlotEditorContent.Plugin;
 
             ImGui.SameLine(0f, spacing);
-            using (new PanelUiButtonStyleScope(style))
-            {
-                var expandOutward = Config.SlotEditorOnRight;
-                var expandIcon = slotEditorExpanded
-                    ? (expandOutward ? FontAwesomeIcon.AngleDoubleLeft : FontAwesomeIcon.AngleDoubleRight)
-                    : (expandOutward ? FontAwesomeIcon.AngleDoubleRight : FontAwesomeIcon.AngleDoubleLeft);
-                if (CenteredIconButton.Draw(
-                        expandIcon,
-                        "##eqpSlotEditorExpand",
-                        actionButtonSize,
-                        style.TextColor,
-                        style.TextHoverColor))
-                    slotEditorExpanded = !slotEditorExpanded;
-            }
+            var expandOutward = Config.SlotEditorOnRight;
+            var expandIcon = slotEditorExpanded
+                ? (expandOutward ? FontAwesomeIcon.AngleDoubleLeft : FontAwesomeIcon.AngleDoubleRight)
+                : (expandOutward ? FontAwesomeIcon.AngleDoubleRight : FontAwesomeIcon.AngleDoubleLeft);
+            if (CenteredIconButton.Draw(
+                    expandIcon,
+                    "##eqpSlotEditorExpand",
+                    actionButtonSize,
+                    style.TextColor,
+                    style.TextHoverColor))
+                slotEditorExpanded = !slotEditorExpanded;
 
             if (DrawModeToggle(
                     FontAwesomeIcon.BorderNone,
@@ -160,7 +179,7 @@ internal static class SlotEditor
             }
 
             ImGui.SameLine(0f, spacing);
-            DrawNameField(slot, nameRowWidth, style, isPlugin, isDalamud);
+            DrawNameField(slot, nameRowWidth, style, content);
 
             ImGui.SameLine(0f, spacing);
             DrawTrailingActions(slot, actionButtonSize, style, isPlugin);
@@ -177,47 +196,27 @@ internal static class SlotEditor
         PanelUiStyleConfig style,
         bool active)
     {
-        using (new PanelUiButtonStyleScope(style))
-        {
-            if (active)
-            {
-                var accent = MirageUi.GetColor(MirageUi.Color.Accent);
-                ImGui.PushStyleColor(ImGuiCol.Button, accent);
-                ImGui.PushStyleColor(ImGuiCol.ButtonHovered, accent);
-                ImGui.PushStyleColor(ImGuiCol.ButtonActive, accent);
-            }
+        var clicked = CenteredIconButton.Draw(
+            icon,
+            id,
+            size,
+            style.TextColor,
+            style.TextHoverColor,
+            backgroundColor: active ? MirageUi.GetColor(MirageUi.Color.Accent) : null);
 
-            var clicked = CenteredIconButton.Draw(icon, id, size, style.TextColor, style.TextHoverColor);
-            if (active)
-                ImGui.PopStyleColor(3);
+        if (ImGui.IsItemHovered())
+            PanelUiTooltip.Show(tooltip);
 
-            if (ImGui.IsItemHovered())
-                ImGui.SetTooltip(tooltip);
-
-            return clicked;
-        }
+        return clicked;
     }
 
     private static void DrawNameField(
         PanelSlot slot,
         float nameRowWidth,
         PanelUiStyleConfig style,
-        bool isPlugin,
-        bool isDalamud)
+        SlotEditorContent content)
     {
-        if (isPlugin)
-        {
-            PluginShortcutEditor.DrawCurrentName(slot, nameRowWidth);
-            return;
-        }
-
-        if (isDalamud)
-        {
-            DalamudShortcuts.DrawCombo(slot, nameRowWidth, "##eqpSlotEditorDalamud");
-            return;
-        }
-
-        if (IsTextCommandEditorSlot(slot))
+        if (content == SlotEditorContent.TextCommand)
         {
             var label = slot.Label;
             ImGui.PushItemWidth(nameRowWidth);
@@ -240,7 +239,7 @@ internal static class SlotEditor
         using (ImRaii.Disabled())
         using (PanelUiTextStyle.PushTextDisabled(style))
         {
-            var displayName = ResolveDisplayName(slot);
+            var displayName = ResolveDisplayName(slot, content);
             ImGui.InputTextWithHint("##eqpSlotEditorName", T("common.name"), ref displayName, 64, ImGuiInputTextFlags.ReadOnly);
         }
 
@@ -253,57 +252,82 @@ internal static class SlotEditor
         PanelUiStyleConfig style,
         bool isPlugin)
     {
-        using (new PanelUiButtonStyleScope(style))
+        if (!isPlugin)
         {
-            if (!isPlugin)
-            {
-                var canExecute = slot.IsConfigured;
-                if (CenteredIconButton.Draw(
-                        FontAwesomeIcon.Play,
-                        "##eqpSlotEditorExecute",
-                        actionButtonSize,
-                        style.TextColor,
-                        style.TextHoverColor,
-                        enabled: canExecute)
-                    && canExecute)
-                    SlotExecutor.Execute(slot);
-
-                ImGui.SameLine(0f, ImGui.GetStyle().ItemSpacing.X);
-            }
-
-            var shiftHeld = ImGui.GetIO().KeyShift;
+            var canExecute = slot.IsConfigured;
             if (CenteredIconButton.Draw(
-                    FontAwesomeIcon.Trash,
-                    "##eqpSlotEditorClear",
+                    FontAwesomeIcon.Play,
+                    "##eqpSlotEditorExecute",
                     actionButtonSize,
                     style.TextColor,
                     style.TextHoverColor,
-                    enabled: shiftHeld,
-                    disabledTooltip: T("common.deleteHint"))
-                && shiftHeld)
-                ClearSlotContents(slot);
+                    enabled: canExecute)
+                && canExecute)
+                SlotExecutor.Execute(slot);
+
+            ImGui.SameLine(0f, ImGui.GetStyle().ItemSpacing.X);
         }
+
+        var shiftHeld = ImGui.GetIO().KeyShift;
+        if (CenteredIconButton.Draw(
+                FontAwesomeIcon.Trash,
+                "##eqpSlotEditorClear",
+                actionButtonSize,
+                style.TextColor,
+                style.TextHoverColor,
+                enabled: shiftHeld,
+                disabledTooltip: T("common.deleteHint"))
+            && shiftHeld)
+            ClearSlotContents(slot);
     }
 
-    private static bool CanSwitchKind(PanelSlot slot) =>
-        slot.Kind is PanelSlotKind.Empty || EditableKinds.Contains(slot.Kind);
+    private static SlotEditorContent CurrentContent(PanelSlot slot)
+    {
+        if (!ReferenceEquals(_comboSlot, slot))
+        {
+            _comboSlot = slot;
+            _comboOverride = false;
+        }
+
+        return _comboOverride ? _comboContent : InferContent(slot);
+    }
 
     private static void DrawKindCombo(PanelSlot slot)
     {
-        var current = EditableKinds.Contains(slot.Kind) ? slot.Kind : PanelSlotKind.TextCommand;
-        if (!ImGui.BeginCombo("##eqpSlotEditorKind", KindLabel(current)))
-            return;
-
-        foreach (var kind in EditableKinds)
+        var current = CurrentContent(slot);
+        using (new PanelUiDropdownStyleScope(Config.PanelUi))
+        using (PanelUiTextStyle.PushText(Config.PanelUi))
         {
-            if (ImGui.Selectable(KindLabel(kind), current == kind) && current != kind)
-                ApplyKind(slot, kind);
-        }
+            if (!ImGui.BeginCombo("##eqpSlotEditorKind", ContentLabel(current), ImGuiComboFlags.HeightLargest))
+                return;
 
-        ImGui.EndCombo();
+            foreach (var content in Contents)
+            {
+                if (ImGui.Selectable(ContentLabel(content), content == current) && content != current)
+                    SelectContent(slot, content);
+            }
+
+            ImGui.EndCombo();
+        }
     }
 
-    private static void ApplyKind(PanelSlot slot, PanelSlotKind kind)
+    private static void SelectContent(PanelSlot slot, SlotEditorContent content)
+    {
+        FontAwesomePicker.Close();
+        OutlineColorPicker.Close();
+        if (content != SlotEditorContent.TextCommand)
+        {
+            _comboSlot = slot;
+            _comboContent = content;
+            _comboOverride = true;
+            return;
+        }
+
+        _comboOverride = false;
+        ApplyTextCommandKind(slot);
+    }
+
+    private static void ApplyTextCommandKind(PanelSlot slot)
     {
         slot.Label = string.Empty;
         slot.CommandType = 0;
@@ -312,25 +336,9 @@ internal static class SlotEditor
         slot.MacroIndex = 0;
         slot.ResetPluginShortcut();
         slot.ResetDalamudShortcut();
-        if (kind == PanelSlotKind.Plugin)
-        {
-            slot.Kind = PanelSlotKind.Plugin;
-            slot.TextBody = string.Empty;
-            slot.IconId = 0;
-        }
-        else if (kind == PanelSlotKind.Dalamud)
-        {
-            slot.Kind = PanelSlotKind.Dalamud;
-            slot.TextBody = string.Empty;
-            slot.IconId = 0;
-        }
-        else
-        {
-            slot.Kind = string.IsNullOrWhiteSpace(slot.TextBody)
-                ? PanelSlotKind.Empty
-                : PanelSlotKind.TextCommand;
-        }
-
+        slot.Kind = string.IsNullOrWhiteSpace(slot.TextBody)
+            ? PanelSlotKind.Empty
+            : PanelSlotKind.TextCommand;
         Config.Save();
     }
 
@@ -341,7 +349,6 @@ internal static class SlotEditor
         var style = Config.PanelUi;
         var text = slot.TextBody;
         var textAreaHeight = Math.Max(80f, ImGui.GetContentRegionAvail().Y);
-        using (new PanelUiEditFieldStyleScope(style))
         using (PanelUiTextStyle.PushInputText(style, "##eqpSlotEditorTextBody"))
         {
             if (ImGui.InputTextMultiline("##eqpSlotEditorTextBody", ref text, 4096, new Vector2(-1f, textAreaHeight)))
@@ -357,87 +364,67 @@ internal static class SlotEditor
         }
     }
 
-    private static string ResolveKindLabel(PanelSlot slot) =>
-        slot.Kind switch
-        {
-            PanelSlotKind.Empty or PanelSlotKind.TextCommand => T("slot.kind.textCommand"),
-            PanelSlotKind.Action => InventorySlotHelper.IsItemSlotType(
-                (RaptureHotbarModule.HotbarSlotType)slot.CommandType)
-                ? T("slot.kind.item")
-                : T("slot.kind.action"),
-            PanelSlotKind.Macro => slot.MacroSet == 0 ? T("slot.kind.macroPersonal") : T("slot.kind.macroShared"),
-            _ => KindLabel(slot.Kind),
-        };
-
-    private static void DrawMacroContent(PanelSlot slot)
-    {
-        ImGui.Spacing();
-
-        if (slot.MacroSet != _previewMacroSet || slot.MacroIndex != _previewMacroIndex)
-            RefreshMacroPreview(slot);
-
-        if (!_previewAvailable)
-        {
-            ImGui.TextUnformatted(_previewStatusMessage);
-            return;
-        }
-
-        using (ImRaii.Disabled())
-        using (new PanelUiEditFieldStyleScope(Config.PanelUi))
-        using (PanelUiTextStyle.PushInputText(Config.PanelUi, "##eqpSlotEditorMacroBody"))
-        {
-            var body = string.IsNullOrWhiteSpace(_previewMacroBodyText)
-                ? T("slot.editor.macroNoLines")
-                : _previewMacroBodyText;
-            var textAreaHeight = Math.Max(80f, ImGui.GetContentRegionAvail().Y);
-            ImGui.InputTextMultiline(
-                "##eqpSlotEditorMacroBody",
-                ref body,
-                4096,
-                new Vector2(-1f, textAreaHeight),
-                ImGuiInputTextFlags.ReadOnly);
-            PanelUiTextStyle.NotifyInputHover("##eqpSlotEditorMacroBody");
-        }
-    }
-
     internal static void ClearSlotContents(PanelSlot slot)
     {
+        _comboOverride = false;
         slot.Clear();
         Config.Save();
     }
 
-    private static bool IsTextCommandEditorSlot(PanelSlot slot) =>
-        slot.Kind is PanelSlotKind.Empty or PanelSlotKind.TextCommand;
+    private static string ContentLabel(SlotEditorContent content) =>
+        content switch
+        {
+            SlotEditorContent.TextCommand => T("slot.kind.textCommand"),
+            SlotEditorContent.Dalamud => T("slot.kind.dalamud"),
+            SlotEditorContent.Plugin => T("slot.kind.plugin"),
+            SlotEditorContent.Action => T("slot.kind.action"),
+            SlotEditorContent.Item => T("slot.kind.item"),
+            SlotEditorContent.GearSet => T("slot.kind.gearSet"),
+            SlotEditorContent.FieldMarker => T("slot.kind.fieldMarker"),
+            SlotEditorContent.TargetMarker => T("slot.kind.targetMarker"),
+            SlotEditorContent.Macro => T("slot.kind.macro"),
+            _ => content.ToString(),
+        };
 
-    private static string ResolveDisplayName(PanelSlot slot)
+    private static SlotEditorContent InferContent(PanelSlot slot) =>
+        slot.Kind switch
+        {
+            PanelSlotKind.Plugin => SlotEditorContent.Plugin,
+            PanelSlotKind.Dalamud => SlotEditorContent.Dalamud,
+            PanelSlotKind.Macro => SlotEditorContent.Macro,
+            PanelSlotKind.Action => InferActionContent(
+                (RaptureHotbarModule.HotbarSlotType)slot.CommandType),
+            _ => SlotEditorContent.TextCommand,
+        };
+
+    private static SlotEditorContent InferActionContent(RaptureHotbarModule.HotbarSlotType type)
     {
+        if (InventorySlotHelper.IsItemSlotType(type)
+            || type == RaptureHotbarModule.HotbarSlotType.McGuffin)
+            return SlotEditorContent.Item;
+        return type switch
+        {
+            RaptureHotbarModule.HotbarSlotType.GearSet => SlotEditorContent.GearSet,
+            RaptureHotbarModule.HotbarSlotType.FieldMarker => SlotEditorContent.FieldMarker,
+            RaptureHotbarModule.HotbarSlotType.Marker => SlotEditorContent.TargetMarker,
+            _ => SlotEditorContent.Action,
+        };
+    }
+
+    private static string ResolveDisplayName(PanelSlot slot, SlotEditorContent content)
+    {
+        if (InferContent(slot) != content)
+            return ContentLabel(content);
+
+        if (content == SlotEditorContent.Plugin)
+            return PluginShortcutEditor.DisplayName(slot);
+
         if (!string.IsNullOrWhiteSpace(slot.Label))
             return slot.Label.Trim();
 
         var tooltip = SlotIconResolver.ResolveTooltip(slot);
-        return string.IsNullOrWhiteSpace(tooltip) ? T("common.noName") : tooltip;
+        return string.IsNullOrWhiteSpace(tooltip)
+            ? ContentLabel(content)
+            : tooltip;
     }
-
-    private static void RefreshMacroPreview(PanelSlot slot)
-    {
-        _previewMacroSet = slot.MacroSet;
-        _previewMacroIndex = slot.MacroIndex;
-        SlotIconResolver.InvalidateMacro(slot.MacroSet, slot.MacroIndex);
-        var content = MacroContentReader.Read(slot);
-        _previewAvailable = content.IsAvailable;
-        _previewStatusMessage = content.StatusMessage;
-        _previewMacroBodyText = content.BodyText;
-    }
-
-    private static string KindLabel(PanelSlotKind kind) =>
-        kind switch
-        {
-            PanelSlotKind.Empty => T("slot.kind.empty"),
-            PanelSlotKind.Action => T("slot.kind.action"),
-            PanelSlotKind.Macro => T("slot.kind.macro"),
-            PanelSlotKind.TextCommand => T("slot.kind.textCommand"),
-            PanelSlotKind.Dalamud => T("slot.kind.dalamud"),
-            PanelSlotKind.Plugin => T("slot.kind.plugin"),
-            _ => kind.ToString(),
-        };
 }

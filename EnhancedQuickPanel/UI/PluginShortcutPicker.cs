@@ -1,11 +1,10 @@
 using Dalamud.Interface.Utility;
-using Dalamud.Interface.Utility.Raii;
 using EnhancedQuickPanel.Models;
 using EnhancedQuickPanel.Services;
 
 namespace EnhancedQuickPanel.UI;
 
-/// <summary>Inline plugin list for the slot editor, with search.</summary>
+// Installed-plugin list for the slot editor.
 internal static class PluginShortcutPicker
 {
     private const float IconSize = 28f;
@@ -24,17 +23,8 @@ internal static class PluginShortcutPicker
         }
 
         ImGui.Spacing();
-        var search = _search;
-        ImGui.SetNextItemWidth(-1f);
-        using (PanelUiTextStyle.PushInputText(Config.PanelUi, "##eqpPluginSearch"))
-        {
-            if (ImGui.InputTextWithHint("##eqpPluginSearch", T("pluginPicker.search"), ref search, 128))
-                _search = search;
-            PanelUiTextStyle.NotifyInputHover("##eqpPluginSearch");
-        }
+        PanelUiPickerList.DrawSearch("##eqpPluginSearch", T("pluginPicker.search"), ref _search);
 
-        var style = Config.PanelUi;
-        var listHeight = Math.Max(80f, ImGui.GetContentRegionAvail().Y);
         var installed = PluginShortcuts.ListPickerEntries();
         VisibleRows.Clear();
         for (var i = 0; i < installed.Count; i++)
@@ -43,25 +33,21 @@ internal static class PluginShortcutPicker
                 VisibleRows.Add(i);
         }
 
-        using (ImRaii.PushColor(ImGuiCol.ChildBg, style.FieldBgColor))
-        using (ImRaii.PushColor(ImGuiCol.Border, style.ButtonBgColor))
+        if (PanelUiPickerList.Begin("##eqpPluginList"))
         {
-            if (ImGui.BeginChild("##eqpPluginList", new Vector2(-1f, listHeight), true))
+            if (VisibleRows.Count == 0)
+                ImGui.TextDisabled(T("pluginPicker.empty"));
+            else
             {
-                if (VisibleRows.Count == 0)
-                    ImGui.TextDisabled(T("pluginPicker.empty"));
-                else
+                var rowStride = RowHeight + ImGui.GetStyle().ItemSpacing.Y;
+                ImGuiClip.ClippedDraw(VisibleRows, (index, _) =>
                 {
-                    var rowStride = RowHeight + ImGui.GetStyle().ItemSpacing.Y;
-                    ImGuiClip.ClippedDraw(VisibleRows, (index, _) =>
-                    {
-                        DrawRow(slot, installed[index], index);
-                    }, rowStride);
-                }
+                    DrawRow(slot, installed[index], index);
+                }, rowStride);
             }
-
-            ImGui.EndChild();
         }
+
+        ImGui.EndChild();
     }
 
     private static bool Matches(InstalledPluginEntry entry, PanelSlot slot)

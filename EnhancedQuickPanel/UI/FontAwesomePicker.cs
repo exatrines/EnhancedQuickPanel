@@ -93,7 +93,7 @@ internal static class FontAwesomePicker
         else
         {
             DrawSearchRow(slot, style, frameH, spacing);
-            DrawIconGrid(slot, style);
+            DrawIconGrid(slot);
         }
     }
 
@@ -144,7 +144,7 @@ internal static class FontAwesomePicker
             ImGui.OpenPopup(PickerPopupId);
 
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip(T("faPicker.color"));
+            PanelUiTooltip.Show(T("faPicker.color"));
 
         ImGui.SameLine(0f, spacing);
         var reset = false;
@@ -215,16 +215,13 @@ internal static class FontAwesomePicker
         }
 
         ImGui.SameLine(0f, spacing);
-        using (new PanelUiButtonStyleScope(style))
-        {
-            if (CenteredIconButton.Draw(
-                    FontAwesomeIcon.Ban,
-                    "##eqpFaPickerClear",
-                    new Vector2(frameH, frameH),
-                    style.TextColor,
-                    style.TextHoverColor))
-                Apply(slot, 0);
-        }
+        if (CenteredIconButton.Draw(
+                FontAwesomeIcon.Ban,
+                "##eqpFaPickerClear",
+                new Vector2(frameH, frameH),
+                style.TextColor,
+                style.TextHoverColor))
+            Apply(slot, 0);
     }
 
     private static void DrawRowLabel(string label, float labelWidth, float spacing)
@@ -246,19 +243,16 @@ internal static class FontAwesomePicker
 
     private static void DrawResetButton(string id, PanelUiStyleConfig style, string tooltip, Action onReset)
     {
-        using (new PanelUiButtonStyleScope(style))
-        {
-            if (CenteredIconButton.Draw(
-                    FontAwesomeIcon.Undo,
-                    id,
-                    new Vector2(ImGui.GetFrameHeight(), ImGui.GetFrameHeight()),
-                    style.TextColor,
-                    style.TextHoverColor))
-                onReset();
-        }
+        if (CenteredIconButton.Draw(
+                FontAwesomeIcon.Undo,
+                id,
+                new Vector2(ImGui.GetFrameHeight(), ImGui.GetFrameHeight()),
+                style.TextColor,
+                style.TextHoverColor))
+            onReset();
 
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip(tooltip);
+            PanelUiTooltip.Show(tooltip);
     }
 
     private static void DrawCornerButtons(
@@ -343,10 +337,10 @@ internal static class FontAwesomePicker
         }
 
         if (hovered)
-            ImGui.SetTooltip(CornerLabel(corner));
+            PanelUiTooltip.Show(CornerLabel(corner));
     }
 
-    private static void DrawIconGrid(PanelSlot slot, PanelUiStyleConfig style)
+    private static void DrawIconGrid(PanelSlot slot)
     {
         var spacing = ImGui.GetStyle().ItemSpacing.X;
         var avail = ImGui.GetContentRegionAvail();
@@ -358,30 +352,27 @@ internal static class FontAwesomePicker
 
         _hoverIcon = null;
         var selected = slot.GetCornerBadge(_corner);
-        using (new PanelUiButtonStyleScope(style))
+        for (var i = 0; i < _visible.Length; i++)
         {
-            for (var i = 0; i < _visible.Length; i++)
+            if (i % columns != 0)
+                ImGui.SameLine(0f, spacing);
+
+            var icon = _visible[i];
+            var id = $"##eqpFaPick{(ushort)icon}";
+            if (CenteredIconButton.Draw(icon, id, new Vector2(CellSize, CellSize)))
+                Apply(slot, (ushort)icon);
+
+            if (ImGui.IsItemHovered())
             {
-                if (i % columns != 0)
-                    ImGui.SameLine(0f, spacing);
+                _hoverIcon = icon;
+                PanelUiTooltip.Show(icon.ToString());
+            }
 
-                var icon = _visible[i];
-                var id = $"##eqpFaPick{(ushort)icon}";
-                if (CenteredIconButton.Draw(icon, id, new Vector2(CellSize, CellSize)))
-                    Apply(slot, (ushort)icon);
-
-                if (ImGui.IsItemHovered())
-                {
-                    _hoverIcon = icon;
-                    ImGui.SetTooltip(icon.ToString());
-                }
-
-                if ((ushort)icon == selected)
-                {
-                    var min = ImGui.GetItemRectMin();
-                    var max = ImGui.GetItemRectMax();
-                    ImGui.GetWindowDrawList().AddRect(min, max, ImGui.GetColorU32(ImGuiCol.Text), 3f, ImDrawFlags.None, 2f);
-                }
+            if ((ushort)icon == selected)
+            {
+                var min = ImGui.GetItemRectMin();
+                var max = ImGui.GetItemRectMax();
+                ImGui.GetWindowDrawList().AddRect(min, max, ImGui.GetColorU32(ImGuiCol.Text), 3f, ImDrawFlags.None, 2f);
             }
         }
     }

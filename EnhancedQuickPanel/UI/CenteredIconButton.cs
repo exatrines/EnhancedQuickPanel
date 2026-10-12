@@ -22,26 +22,34 @@ internal static class CenteredIconButton
         Vector4 textColor,
         Vector4 hoveredTextColor,
         bool enabled = true,
-        string? disabledTooltip = null)
+        string? disabledTooltip = null,
+        Vector4? backgroundColor = null)
     {
-        if (!enabled)
-            ImGui.PushStyleVar(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * 0.6f);
-
         var buttonWidth = size.X > 0f ? size.X : ImGui.GetFrameHeight();
         var buttonHeight = size.Y > 0f ? size.Y : ImGui.GetFrameHeight();
 
         var cursor = ImGui.GetCursorScreenPos();
+        var hoverBg = Config.PanelUi.ButtonBgHoverColor;
+        var idleBg = backgroundColor ?? Vector4.Zero;
+        var fillBg = backgroundColor ?? hoverBg;
 
         bool clicked;
+        using (ImRaii.PushStyle(ImGuiStyleVar.FrameBorderSize, 0f))
+        using (ImRaii.PushColor(ImGuiCol.Button, idleBg))
+        using (ImRaii.PushColor(ImGuiCol.ButtonHovered, fillBg))
+        using (ImRaii.PushColor(ImGuiCol.ButtonActive, fillBg))
+        using (ImRaii.Disabled(!enabled))
         using (ImRaii.PushId(id))
             clicked = ImGui.Button(string.Empty, new Vector2(buttonWidth, buttonHeight));
 
-        var hovered = ImGui.IsItemHovered();
+        var hovered = ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled);
         if (!enabled && hovered && !string.IsNullOrEmpty(disabledTooltip))
-            ImGui.SetTooltip(disabledTooltip);
+            PanelUiTooltip.Show(disabledTooltip);
 
-        var isHovered = enabled && hovered;
-        var color = ImGui.ColorConvertFloat4ToU32(isHovered ? hoveredTextColor : textColor);
+        var glyphColor = !enabled
+            ? PanelUiTextStyle.GrayOut(textColor)
+            : hovered ? hoveredTextColor : textColor;
+        var color = ImGui.ColorConvertFloat4ToU32(glyphColor);
 
         Vector2 iconSize;
         var iconText = icon.ToIconString();
@@ -55,9 +63,6 @@ internal static class CenteredIconButton
         var drawList = ImGui.GetWindowDrawList();
         using (ImRaii.PushFont(UiBuilder.IconFont))
             drawList.AddText(iconPos, color, iconText);
-
-        if (!enabled)
-            ImGui.PopStyleVar();
 
         return clicked && enabled;
     }

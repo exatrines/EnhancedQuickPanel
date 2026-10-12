@@ -7,9 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.0.0] - 2026-10-12
+
+### Added
+
+- Edit mode can assign actions, items, gear sets, field markers, target markers, macros, and Dalamud shortcuts from the slot kind list
+- Items that can be HQ appear as both NQ and HQ in the item list
+
 ### Changed
 
-- README and related project documentation now follow the public plugin layout
+- Delete in the slot editor, page list, and context menu stays grayed out until Shift is held
+- Overlay icon buttons have no idle frame or background; hover uses the panel button hover color
+- Slot-editor and context-menu tooltips use the same colors as panel dropdowns
+- Choosing a slot kind other than Text Command no longer writes the slot until an item is chosen from the list
 
 ## [1.2.0.0] - 2026-10-07
 

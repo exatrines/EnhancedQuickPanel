@@ -42,6 +42,16 @@ internal static unsafe class GameModuleGuard
         return macroModule != null;
     }
 
+    public static bool TryGetGearsetModule(out RaptureGearsetModule* gearsetModule)
+    {
+        gearsetModule = null;
+        if (!IsClientReady)
+            return false;
+
+        gearsetModule = RaptureGearsetModule.Instance();
+        return gearsetModule != null;
+    }
+
     public static bool IsQuickPanelModuleAvailable =>
         IsClientReady && QuickPanelModule.Instance() != null;
 }

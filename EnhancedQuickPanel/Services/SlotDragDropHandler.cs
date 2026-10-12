@@ -409,7 +409,7 @@ internal static unsafe class SlotDragDropHandler
                 resolvedId = itemId;
             }
 
-            ApplyResolvedSlot(slot, resolvedType, resolvedId);
+            ApplyHotbarSlot(slot, resolvedType, resolvedId);
             return slot.IsConfigured;
         }
         catch (Exception ex)
@@ -419,7 +419,7 @@ internal static unsafe class SlotDragDropHandler
         }
     }
 
-    private static void ApplyResolvedSlot(
+    internal static void ApplyHotbarSlot(
         PanelSlot slot,
         RaptureHotbarModule.HotbarSlotType resolvedType,
         uint resolvedId)

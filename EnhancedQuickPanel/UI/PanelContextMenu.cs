@@ -7,7 +7,7 @@ using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 
 namespace EnhancedQuickPanel.UI;
 
-/// <summary>Overlay right-click menu: panel actions, then slot actions when a slot was clicked.</summary>
+// Overlay right-click menu: panel actions, then slot actions.
 internal static class PanelContextMenu
 {
     private const string PopupId = "##eqpPanelContext";
@@ -450,7 +450,7 @@ internal static class PanelContextMenu
             "##eqpSlotDelete",
             () => SlotEditor.ClearSlotContents(slot),
             Enabled: shiftHeld,
-            DisabledTooltip: T("slotMenu.deleteHint")));
+            DisabledTooltip: T("common.deleteHint")));
         return rows;
     }
 

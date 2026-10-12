@@ -143,19 +143,16 @@ internal static class OutlineColorPicker
 
     private static void DrawResetButton(string id, PanelUiStyleConfig style, Action onReset)
     {
-        using (new PanelUiButtonStyleScope(style))
-        {
-            if (CenteredIconButton.Draw(
-                    FontAwesomeIcon.Undo,
-                    id,
-                    new Vector2(ImGui.GetFrameHeight(), ImGui.GetFrameHeight()),
-                    style.TextColor,
-                    style.TextHoverColor))
-                onReset();
-        }
+        if (CenteredIconButton.Draw(
+                FontAwesomeIcon.Undo,
+                id,
+                new Vector2(ImGui.GetFrameHeight(), ImGui.GetFrameHeight()),
+                style.TextColor,
+                style.TextHoverColor))
+            onReset();
 
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip(T("slot.outline.resetDefault"));
+            PanelUiTooltip.Show(T("slot.outline.resetDefault"));
     }
 
     private static bool DrawChannel(string label, string id, ref float value, float width)
