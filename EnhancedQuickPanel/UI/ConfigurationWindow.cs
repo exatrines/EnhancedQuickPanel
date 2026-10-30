@@ -12,6 +12,16 @@ public sealed class ConfigurationWindow : Window
 {
     private static readonly Vector2 ExpandedSize = new(900f, 630f);
 
+    private static string TitleBar
+    {
+        get
+        {
+            var version = typeof(ConfigurationWindow).Assembly.GetName().Version;
+            var suffix = version != null ? $" v{version.ToString(3)}" : string.Empty;
+            return $"Enhanced Quick Panel{suffix}";
+        }
+    }
+
     private string _selectedTabId = "settings";
     private bool _chromeCollapsed;
     private bool _railCollapsed;
@@ -64,7 +74,7 @@ public sealed class ConfigurationWindow : Window
         ];
         var features = SettingsChrome.Features();
         var pageId = string.IsNullOrEmpty(_selectedTabId) ? "settings" : _selectedTabId;
-        MirageWindowHeader.Draw(this, "Enhanced Quick Panel", ref _chromeCollapsed, 0f, ref pageId, features);
+        MirageWindowHeader.Draw(this, TitleBar, ref _chromeCollapsed, 0f, ref pageId, features);
         MirageWindowHeader.DrawRail(sections, ref pageId, ref _railCollapsed, showSections: !_chromeCollapsed, features);
         _selectedTabId = pageId;
         if (!_chromeCollapsed)

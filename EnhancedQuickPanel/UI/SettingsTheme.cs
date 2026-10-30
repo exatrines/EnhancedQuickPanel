@@ -7,9 +7,6 @@ namespace EnhancedQuickPanel.UI;
 // MirageUI theme for the settings window. The panel overlay does not read it.
 internal static class SettingsTheme
 {
-    private const string WhiteId = "mirageui-white";
-    private const string BlackId = "mirageui-black";
-
     private static readonly JsonSerializerOptions EnvelopeOptions = new()
     {
         WriteIndented = true,
@@ -20,7 +17,7 @@ internal static class SettingsTheme
 
     public static MirageColorSettings Current { get; private set; } = MirageColorSettings.CreateWhite();
 
-    private static bool IsBuiltin(string id) => id is WhiteId or BlackId;
+    private static bool IsBuiltin(string id) => MirageColorSettings.IsBuiltinTheme(id);
 
     public static SavedTheme Selected => Find(Config.SelectedThemeId) ?? Config.Themes[0];
 
@@ -33,13 +30,19 @@ internal static class SettingsTheme
         var customs = Config.Themes.Where(theme => !IsBuiltin(theme.Id) && !string.IsNullOrWhiteSpace(theme.Id)).ToList();
         Config.Themes =
         [
-            Builtin(WhiteId, "MirageUI White", MirageColorSettings.CreateWhite()),
-            Builtin(BlackId, "MirageUI Black", MirageColorSettings.CreateBlack()),
+            Builtin(
+                MirageColorSettings.WhiteThemeId,
+                "MirageUI White",
+                MirageColorSettings.CreateBuiltin(MirageColorSettings.WhiteThemeId)),
+            Builtin(
+                MirageColorSettings.BlackThemeId,
+                "MirageUI Black",
+                MirageColorSettings.CreateBuiltin(MirageColorSettings.BlackThemeId)),
             .. customs,
         ];
         if (Find(Config.SelectedThemeId) == null)
         {
-            Config.SelectedThemeId = WhiteId;
+            Config.SelectedThemeId = MirageColorSettings.WhiteThemeId;
             Config.Save();
         }
 
@@ -275,6 +278,12 @@ internal static class SettingsTheme
     {
         var entry = Find(Config.SelectedThemeId) ?? Config.Themes[0];
         Config.SelectedThemeId = entry.Id;
+        if (IsBuiltin(entry.Id))
+        {
+            Current = MirageColorSettings.CreateBuiltin(entry.Id);
+            return;
+        }
+
         if (MirageColorSettingsJson.TryImport(entry.Json, out var loaded))
             Current = loaded;
     }

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.1.0] - 2026-10-30
+
+### Changed
+
+- The settings window title bar shows the plugin version
+- Builtin MirageUI themes always use the current White and Black presets. A saved copy does not replace them
+
 ## [1.4.0.0] - 2026-10-30
 
 ### Added
