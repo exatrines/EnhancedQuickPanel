@@ -1,44 +1,39 @@
+using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using EnhancedQuickPanel.Models;
 using EnhancedQuickPanel.Services;
-using MirageUI.Layout;
 using MirageUI.Theme;
 
 namespace EnhancedQuickPanel.UI;
 
-// Settings and Style tabs.
+// Settings and Style tabs. Chrome follows MirageUI; page colors do not style the panel overlay.
 public sealed class ConfigurationWindow : Window
 {
-    private static string IconPath => Path.Combine(
-        PluginServices.PluginInterface.AssemblyLocation.DirectoryName ?? string.Empty,
-        "Data",
-        "plugin-icon.png");
+    private static readonly Vector2 ExpandedSize = new(900f, 630f);
 
     private string _selectedTabId = "settings";
+    private bool _chromeCollapsed;
+    private bool _railCollapsed;
     private ImRaii.ColorDisposable? _themeScope;
 
     public ConfigurationWindow()
-        : base("Enhanced Quick Panel###eqpConfig")
+        : base("Enhanced Quick Panel###eqpConfig", ImGuiWindowFlags.NoDecoration)
     {
-        MirageWindowDefaults.ApplyTo(this);
-        Flags |= ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse;
-        SizeConstraints = new WindowSizeConstraints
-        {
-            MinimumSize = new Vector2(200f, 200f),
-            MaximumSize = new Vector2(float.MaxValue, float.MaxValue),
-        };
+        AllowBackgroundBlur = false;
+        ApplyFixedSize(collapsed: false);
     }
 
     public override void PreDraw()
     {
+        ApplyFixedSize(_chromeCollapsed);
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, Vector2.Zero);
-        MirageTheme.EnsureDefaultsCaptured();
         _themeScope = MirageTheme.PushCustom(MirageTheme.ResolveAppliedColors());
     }
 
     public override void PostDraw()
     {
+        MirageWindowCapture.Copy();
         MirageTheme.Pop(_themeScope);
         _themeScope = null;
         ImGui.PopStyleVar();
@@ -46,32 +41,64 @@ public sealed class ConfigurationWindow : Window
 
     public override void Draw() => AddonAccess.Safe(DrawContent);
 
-    private void DrawContent()
+    private void ApplyFixedSize(bool collapsed)
     {
-        MirageUi.TwoColumn.Draw(CreateTwoColumnState(), DrawMainContent);
+        var size = collapsed
+            ? new Vector2(ExpandedSize.X, MirageWindowHeader.BarHeight)
+            : ExpandedSize;
+        Size = size;
+        SizeCondition = ImGuiCond.Always;
+        SizeConstraints = new WindowSizeConstraints
+        {
+            MinimumSize = size,
+            MaximumSize = size,
+        };
     }
 
-    private MirageTwoColumnState CreateTwoColumnState() => new()
+    private void DrawContent()
     {
-        ShowSidebarHeader = true,
-        ShowSidebarFooter = false,
-        SidebarHeader = new MirageTwoColumnSidebarHeader
-        {
-            ImagePath = IconPath,
-            ImageWidth = 48f,
-            ImageHeight = 48f,
-            Title = PluginServices.PluginInterface.Manifest.Name,
-            Subtitle = $"v{PluginServices.PluginInterface.Manifest.AssemblyVersion} by {PluginServices.PluginInterface.Manifest.Author}",
-        },
-        Entries =
+        MirageWindowHeader.Section[] sections =
         [
-            new MirageTwoColumnEntry { Id = "settings", Label = T("config.tab.settings") },
-            new MirageTwoColumnEntry { Id = "style", Label = T("config.tab.style") },
-        ],
-        SelectedId = string.IsNullOrEmpty(_selectedTabId) ? "settings" : _selectedTabId,
-        AllowDeselect = false,
-        OnSelectionChanged = id => _selectedTabId = id,
-    };
+            new("settings", T("config.tab.settings"), FontAwesomeIcon.Cog),
+            new("style", T("config.tab.style"), FontAwesomeIcon.PaintBrush),
+        ];
+        var features = SettingsChrome.Features();
+        var pageId = string.IsNullOrEmpty(_selectedTabId) ? "settings" : _selectedTabId;
+        MirageWindowHeader.Draw(this, "Enhanced Quick Panel", ref _chromeCollapsed, 0f, ref pageId, features);
+        MirageWindowHeader.DrawRail(sections, ref pageId, ref _railCollapsed, showSections: !_chromeCollapsed, features);
+        _selectedTabId = pageId;
+        if (!_chromeCollapsed)
+            DrawPage(pageId, MirageWindowHeader.RailWidth(_railCollapsed, sections, features));
+
+        MirageWindowHeader.DragClientArea(this);
+    }
+
+    private void DrawPage(string pageId, float rail)
+    {
+        ImGui.SetCursorPos(new Vector2(rail, MirageWindowHeader.BarHeight));
+        MirageWindowHeader.FillContentPage();
+        MirageWindowHeader.DrawRailDivider(rail);
+
+        if (pageId == MirageWindowHeader.PluginPageId)
+        {
+            SettingsChrome.DrawPadded("##eqpPluginPage", static () => MirageUi.DrawPluginPage());
+            return;
+        }
+
+        if (pageId == MirageWindowHeader.LanguagePageId)
+        {
+            SettingsChrome.DrawLanguagePage();
+            return;
+        }
+
+        if (pageId == MirageWindowHeader.ThemePageId)
+        {
+            SettingsTheme.DrawPage();
+            return;
+        }
+
+        SettingsChrome.DrawPadded("##eqpConfigPage", DrawMainContent);
+    }
 
     private void DrawMainContent()
     {
@@ -310,20 +337,20 @@ public sealed class ConfigurationWindow : Window
         MirageUi.Text(T("config.layout.description"), MirageUi.Color.Secondary);
 
         Config.EnsureDefaults();
-        var preview = FormatLayoutLabel(Config.LayoutBlockColumns, Config.LayoutBlockRows);
-        ImGui.SetNextItemWidth(120f);
-        if (ImGui.BeginCombo(T("config.layout.size") + "##eqpLayoutSize", preview))
-        {
-            foreach (var option in LayoutOptions)
-            {
-                var selected = option.Columns == Config.LayoutBlockColumns && option.Rows == Config.LayoutBlockRows;
-                if (ImGui.Selectable(FormatLayoutLabel(option.Columns, option.Rows), selected)
-                    && !selected
-                    && !PanelLayoutApply.TryApply(option.Columns, option.Rows, out var error))
-                    Notifications.Warning(error);
-            }
+        var labels = LayoutOptions.Select(option => FormatLayoutLabel(option.Columns, option.Rows)).ToArray();
+        var selected = FormatLayoutLabel(Config.LayoutBlockColumns, Config.LayoutBlockRows);
+        if (!MirageUi.Dropdown(T("config.layout.size"), ref selected, labels, id: "eqpLayoutSize", allowClear: false))
+            return;
 
-            ImGui.EndCombo();
+        for (var i = 0; i < labels.Length; i++)
+        {
+            if (labels[i] != selected)
+                continue;
+
+            var option = LayoutOptions[i];
+            if (!PanelLayoutApply.TryApply(option.Columns, option.Rows, out var error))
+                Notifications.Warning(error);
+            return;
         }
     }
 
@@ -406,18 +433,16 @@ public sealed class ConfigurationWindow : Window
         var selectedPreset = presets[_selectedStylePresetIndex];
 
         var applyLabel = T("config.style.presetImport");
-
-        ImGui.SetNextItemWidth(200f);
-        if (ImGui.BeginCombo("##eqpStylePreset", PanelStylePresets.GetLabel(selectedPreset)))
+        if (MirageUi.BeginDropdown("", PanelStylePresets.GetLabel(selectedPreset), "eqpStylePreset", 200f))
         {
             for (var i = 0; i < presets.Length; i++)
             {
                 var preset = presets[i];
-                if (ImGui.Selectable(PanelStylePresets.GetLabel(preset), i == _selectedStylePresetIndex))
+                if (MirageUi.DropdownItem(PanelStylePresets.GetLabel(preset), i == _selectedStylePresetIndex))
                     _selectedStylePresetIndex = i;
             }
 
-            ImGui.EndCombo();
+            MirageUi.EndDropdown();
         }
 
         ImGui.SameLine();
@@ -473,6 +498,20 @@ public sealed class ConfigurationWindow : Window
         MirageUi.SubHeader(T("config.style.window"));
 
         var changed = false;
+
+        var windowBlur = Config.WindowBlurStrength;
+        if (MirageUi.SliderFloat(
+                T("config.style.windowBlur"),
+                ref windowBlur,
+                Configuration.MinWindowBlurStrength,
+                Configuration.MaxWindowBlurStrength,
+                "%.1f",
+                "eqpWindowBlur",
+                info: T("config.style.windowBlurInfo")))
+        {
+            Config.SetWindowBlurStrength(windowBlur);
+            changed = true;
+        }
 
         MirageUi.Text(T("config.style.windowNormal"), MirageUi.Color.Secondary);
 
@@ -619,6 +658,18 @@ public sealed class ConfigurationWindow : Window
             changed = true;
         }
 
+        var tooltipTextScale = Config.TooltipTextScale;
+        if (MirageUi.SliderFloat(
+                T("config.style.tooltipTextSize"),
+                ref tooltipTextScale,
+                Configuration.MinTooltipTextScale,
+                Configuration.MaxTooltipTextScale,
+                id: "eqpTooltipTextScale"))
+        {
+            Config.SetTooltipTextScale(tooltipTextScale);
+            changed = true;
+        }
+
         var tooltipPadding = Config.TooltipPadding;
         if (MirageUi.SliderFloat(T("config.style.tooltipPadding"), ref tooltipPadding, 0f, 32f))
         {
@@ -746,15 +797,14 @@ public sealed class ConfigurationWindow : Window
         changed |= DrawOverlayLabelStyleBlock("cd", T("config.style.overlayCooldown"), Config.CooldownLabelStyle);
         changed |= DrawOverlayLabelStyleBlock("ch", T("config.style.overlayCharge"), Config.ChargeLabelStyle);
         changed |= DrawOverlayLabelStyleBlock("qt", T("config.style.overlayQuantity"), Config.QuantityLabelStyle);
-        changed |= DrawOverlayLabelStyleBlock("mg", T("config.style.overlayMacroGear"), Config.MacroGearLabelStyle, isLast: true);
+        changed |= DrawOverlayLabelStyleBlock("mg", T("config.style.overlayMacroGear"), Config.MacroGearLabelStyle);
         return changed;
     }
 
     private static bool DrawOverlayLabelStyleBlock(
         string id,
         string title,
-        OverlayLabelStyleConfig style,
-        bool isLast = false)
+        OverlayLabelStyleConfig style)
     {
         var changed = false;
 

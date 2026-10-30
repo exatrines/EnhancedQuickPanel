@@ -196,12 +196,11 @@ internal static class SlotIconPicker
 
     private static void DrawCategoryAndSearchBar()
     {
-        ImGui.SetNextItemWidth(Layout.CategoryComboWidth);
-        if (ImGui.BeginCombo("##eqpIconCategory", _category.DisplayName()))
+        if (MirageUi.BeginDropdown("", _category.DisplayName(), "eqpIconCategory", Layout.CategoryComboWidth))
         {
             foreach (var category in MacroIconCategoryExtensions.PickerCategories)
             {
-                if (!ImGui.Selectable(category.DisplayName(), _category == category))
+                if (!MirageUi.DropdownItem(category.DisplayName(), _category == category))
                     continue;
 
                 _category = category;
@@ -209,7 +208,7 @@ internal static class SlotIconPicker
                 RefreshResults();
             }
 
-            ImGui.EndCombo();
+            MirageUi.EndDropdown();
         }
 
         ImGui.SameLine();
@@ -713,7 +712,6 @@ internal static class SlotIconPicker
 
         public PickerAppearanceScope()
         {
-            MirageTheme.EnsureDefaultsCaptured();
             var settings = MirageTheme.ResolveAppliedColors();
             _theme = MirageTheme.PushCustom(settings);
             _popupBg = ImRaii.PushColor(ImGuiCol.PopupBg, settings.WindowBg);

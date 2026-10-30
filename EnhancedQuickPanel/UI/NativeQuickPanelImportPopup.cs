@@ -165,7 +165,6 @@ internal static class NativeQuickPanelImportPopup
 
         public MirageWindowAppearanceScope()
         {
-            MirageTheme.EnsureDefaultsCaptured();
             var settings = MirageTheme.ResolveAppliedColors();
             _theme = MirageTheme.PushCustom(settings);
             _popupBg = ImRaii.PushColor(ImGuiCol.PopupBg, settings.WindowBg);

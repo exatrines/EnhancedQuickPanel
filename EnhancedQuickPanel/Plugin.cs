@@ -3,7 +3,6 @@ using Dalamud.Interface.Windowing;
 using EnhancedQuickPanel.Services;
 using EnhancedQuickPanel.Services.CustomIcons;
 using EnhancedQuickPanel.UI;
-using MirageUI.Theme;
 
 namespace EnhancedQuickPanel;
 
@@ -40,8 +39,10 @@ public sealed class Plugin : IDalamudPlugin
 
         PluginLifetime.Start();
 
-        MirageUi.ConfigureTheme(() => MirageColorSettings.CreateDefault());
+        SettingsTheme.Bind();
+        MirageUi.ConfigureTheme(() => SettingsTheme.Current);
         MirageUi.Init(pluginInterface, PluginServices.Texture, PluginServices.Log);
+        I18n.ApplySaved();
         MirageUi.ConfigurePluginInfo(info =>
         {
             info.Message = "Join our Discord for updates and support!";
@@ -126,6 +127,7 @@ public sealed class Plugin : IDalamudPlugin
         TextCommandExecutor.CancelPending();
         PluginIconStore.Dispose();
         CustomIconRegistry.Dispose();
+        PanelRasterFonts.Dispose();
         _windows.RemoveAllWindows();
         MirageUi.Dispose();
         _overlayUi = null;

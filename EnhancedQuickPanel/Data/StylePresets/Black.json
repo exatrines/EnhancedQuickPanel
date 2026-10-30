@@ -3,6 +3,7 @@
   "slotSize": 40,
   "slotPadding": 5,
   "windowPadding": 15,
+  "windowBlurStrength": 0,
   "windowBgRed": 0,
   "windowBgGreen": 0,
   "windowBgBlue": 0,
@@ -42,6 +43,7 @@
   "tooltipTextBlue": 1,
   "tooltipTextAlpha": 1,
   "tooltipPadding": 5,
+  "tooltipTextScale": 1,
   "contextMenu": {
     "padding": 4.012,
     "width": 100,

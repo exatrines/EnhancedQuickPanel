@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.0.0] - 2026-10-30
+
+### Added
+
+- Style settings can change slot tooltip text size. The default scale is 1, which matches the previous size. Other sizes use a font built at that size, so the text stays sharp
+- Style settings can blur the panel window. Strength is 0–8 and starts at 0. The blur has no tint or grain, and Dalamud's style background blur is not applied to this plugin's windows. The slider's info icon notes the per-frame cost and that an opaque window background covers the blur
+
+### Changed
+
+- Updated the settings window to the latest MirageUI. The panel overlay still takes its colors, blur, and text from Style settings
+- Cooldown, stack count, quantity, and macro gear labels stay sharp when their text size changes
+
 ## [1.3.0.0] - 2026-10-12
 
 ### Added

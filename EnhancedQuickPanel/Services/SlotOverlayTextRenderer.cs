@@ -1,11 +1,14 @@
-﻿using Dalamud.Bindings.ImGui;
+using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility.Raii;
 using EnhancedQuickPanel.Models;
 
 namespace EnhancedQuickPanel.Services;
 
-/// <summary>Draws overlay label text (cooldown, charges, quantity) on a slot.</summary>
+/// <summary>Draws overlay label text and the macro gear icon on a slot.</summary>
 internal static class SlotOverlayTextRenderer
 {
+    private readonly record struct LabelFont(ImFontPtr Font, float Size, bool Rasterized);
+
     private static readonly Vector2[] EdgeOffsets =
     [
         new(1f, 0f),
@@ -23,15 +26,15 @@ internal static class SlotOverlayTextRenderer
         if (string.IsNullOrEmpty(text))
             return Vector2.Zero;
 
-        var fontScale = fontSize / ImGui.GetFontSize();
+        var labelFont = Resolve(font, fontSize);
         if (Math.Abs(letterSpacing) < 0.001f)
-            return ImGui.CalcTextSize(text) * fontScale;
+            return Measure(labelFont, text);
 
         var width = 0f;
         var height = 0f;
         for (var i = 0; i < text.Length; i++)
         {
-            var charSize = MeasureCharacterSize(text[i], fontScale);
+            var charSize = Measure(labelFont, text[i].ToString());
             if (i > 0)
                 width += letterSpacing;
 
@@ -55,6 +58,7 @@ internal static class SlotOverlayTextRenderer
         if (string.IsNullOrEmpty(text))
             return;
 
+        var labelFont = Resolve(font, fontSize);
         var textColor = ToColorU32(ApplyGray(style.TextColor, isGrayedOut));
         var edgeColor = ToColorU32(ApplyGray(style.EdgeColor, isGrayedOut));
 
@@ -64,8 +68,7 @@ internal static class SlotOverlayTextRenderer
             {
                 DrawTextLayer(
                     drawList,
-                    font,
-                    fontSize,
+                    labelFont,
                     pos + offset * style.EdgeThickness,
                     text,
                     edgeColor,
@@ -73,13 +76,20 @@ internal static class SlotOverlayTextRenderer
             }
         }
 
-        DrawTextLayer(drawList, font, fontSize, pos, text, textColor, letterSpacing);
+        DrawTextLayer(drawList, labelFont, pos, text, textColor, letterSpacing);
+    }
+
+    private static LabelFont Resolve(ImFontPtr source, float requestedSize)
+    {
+        if (!PanelRasterFonts.TryGetLabel(source, requestedSize, out var sharp))
+            return new LabelFont(source, requestedSize, false);
+
+        return new LabelFont(sharp, sharp.FontSize, true);
     }
 
     private static void DrawTextLayer(
         ImDrawListPtr drawList,
-        ImFontPtr font,
-        float fontSize,
+        LabelFont labelFont,
         Vector2 pos,
         string text,
         uint color,
@@ -87,22 +97,27 @@ internal static class SlotOverlayTextRenderer
     {
         if (Math.Abs(letterSpacing) < 0.001f)
         {
-            drawList.AddText(font, fontSize, pos, color, text);
+            drawList.AddText(labelFont.Font, labelFont.Size, pos, color, text);
             return;
         }
 
         var x = pos.X;
-        var fontScale = fontSize / ImGui.GetFontSize();
         for (var i = 0; i < text.Length; i++)
         {
             var character = text[i].ToString();
-            drawList.AddText(font, fontSize, new Vector2(x, pos.Y), color, character);
-            x += MeasureCharacterSize(text[i], fontScale).X + letterSpacing;
+            drawList.AddText(labelFont.Font, labelFont.Size, new Vector2(x, pos.Y), color, character);
+            x += Measure(labelFont, character).X + letterSpacing;
         }
     }
 
-    private static Vector2 MeasureCharacterSize(char character, float fontScale) =>
-        ImGui.CalcTextSize(character.ToString()) * fontScale;
+    private static Vector2 Measure(LabelFont labelFont, string text)
+    {
+        if (!labelFont.Rasterized)
+            return ImGui.CalcTextSize(text) * (labelFont.Size / ImGui.GetFontSize());
+
+        using (ImRaii.PushFont(labelFont.Font))
+            return ImGui.CalcTextSize(text);
+    }
 
     private static Vector4 ApplyGray(Vector4 color, bool isGrayedOut) =>
         isGrayedOut
@@ -112,4 +127,3 @@ internal static class SlotOverlayTextRenderer
     private static uint ToColorU32(Vector4 color) =>
         ImGui.ColorConvertFloat4ToU32(color);
 }
-

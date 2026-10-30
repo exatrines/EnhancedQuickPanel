@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using EnhancedQuickPanel.Models;
 
@@ -111,6 +111,8 @@ internal static class PanelStyleImportExport
 
         public float WindowPadding { get; set; }
 
+        public float WindowBlurStrength { get; set; }
+
         public float WindowBgRed { get; set; }
 
         public float WindowBgGreen { get; set; }
@@ -191,6 +193,8 @@ internal static class PanelStyleImportExport
 
         public float TooltipPadding { get; set; }
 
+        public float TooltipTextScale { get; set; } = 1f;
+
         public ContextMenuStyleConfig ContextMenu { get; set; } = ContextMenuStyleConfig.CreateDefault();
 
         public PanelUiStyleConfig PanelUi { get; set; } = PanelUiStyleConfig.CreateDefault();
@@ -213,6 +217,7 @@ internal static class PanelStyleImportExport
                 SlotSize = config.SlotSize,
                 SlotPadding = config.SlotPadding,
                 WindowPadding = config.WindowPadding,
+                WindowBlurStrength = config.WindowBlurStrength,
                 WindowBgRed = config.WindowBgRed,
                 WindowBgGreen = config.WindowBgGreen,
                 WindowBgBlue = config.WindowBgBlue,
@@ -253,6 +258,7 @@ internal static class PanelStyleImportExport
                 TooltipTextBlue = config.TooltipTextBlue,
                 TooltipTextAlpha = config.TooltipTextAlpha,
                 TooltipPadding = config.TooltipPadding,
+                TooltipTextScale = config.TooltipTextScale,
                 ContextMenu = Clone(config.ContextMenu),
                 PanelUi = Clone(config.PanelUi),
                 CooldownLabelStyle = Clone(config.CooldownLabelStyle),
@@ -266,6 +272,7 @@ internal static class PanelStyleImportExport
             config.SlotSize = SlotSize;
             config.SlotPadding = SlotPadding;
             config.WindowPadding = WindowPadding;
+            config.SetWindowBlurStrength(WindowBlurStrength);
             config.WindowBgRed = WindowBgRed;
             config.WindowBgGreen = WindowBgGreen;
             config.WindowBgBlue = WindowBgBlue;
@@ -306,6 +313,7 @@ internal static class PanelStyleImportExport
             config.TooltipTextBlue = TooltipTextBlue;
             config.TooltipTextAlpha = TooltipTextAlpha;
             config.TooltipPadding = TooltipPadding;
+            config.SetTooltipTextScale(TooltipTextScale);
             config.ContextMenu = Clone(ContextMenu);
             config.PanelUi = Clone(PanelUi);
             config.CooldownLabelStyle = Clone(CooldownLabelStyle);

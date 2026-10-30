@@ -3,9 +3,11 @@ using Dalamud.Game;
 
 namespace EnhancedQuickPanel;
 
-/// <summary>Loads and looks up localized UI strings for the current client language.</summary>
+/// <summary>Loads UI strings. A saved "client" language follows the game client until the user picks en or ja.</summary>
 internal static class I18n
 {
+    private const string FollowClient = "client";
+
     private static readonly Dictionary<string, string> Strings = new(StringComparer.Ordinal);
     private static string _language = "en";
 
@@ -13,10 +15,40 @@ internal static class I18n
 
     public static void Initialize()
     {
-        Reload(ResolveLanguage());
+        Reload(ResolveClientLanguage());
     }
 
-    public static void Reload(string language)
+    public static void ApplySaved()
+    {
+        var next = ResolveSaved();
+        if (!string.Equals(Config.UiLanguage, next, StringComparison.OrdinalIgnoreCase))
+        {
+            Config.UiLanguage = next;
+            Config.Save();
+        }
+
+        if (!string.Equals(_language, next, StringComparison.Ordinal))
+            Reload(next);
+
+        MirageUi.I18n.SetLanguage(next);
+    }
+
+    public static void SetLanguage(string langCode)
+    {
+        var next = IsJapanese(langCode) ? "ja" : "en";
+        if (string.Equals(Config.UiLanguage, next, StringComparison.OrdinalIgnoreCase) && _language == next)
+        {
+            MirageUi.I18n.SetLanguage(next);
+            return;
+        }
+
+        Config.UiLanguage = next;
+        Config.Save();
+        Reload(next);
+        MirageUi.I18n.SetLanguage(next);
+    }
+
+    private static void Reload(string language)
     {
         _language = language;
         Strings.Clear();
@@ -51,8 +83,21 @@ internal static class I18n
         }
     }
 
-    private static string ResolveLanguage() =>
+    private static string ResolveSaved()
+    {
+        var mode = Config.UiLanguage?.Trim();
+        if (!string.IsNullOrEmpty(mode)
+            && !string.Equals(mode, FollowClient, StringComparison.OrdinalIgnoreCase))
+            return IsJapanese(mode) ? "ja" : "en";
+
+        return ResolveClientLanguage();
+    }
+
+    private static string ResolveClientLanguage() =>
         PluginServices.Data.Language == ClientLanguage.Japanese ? "ja" : "en";
+
+    private static bool IsJapanese(string? langCode) =>
+        string.Equals(langCode, "ja", StringComparison.OrdinalIgnoreCase);
 
     private static bool TryLoadLanguage(string language)
     {

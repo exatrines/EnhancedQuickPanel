@@ -18,6 +18,12 @@ public sealed class Configuration
 
     public int ConfigVersion { get; set; } = CurrentConfigVersion;
 
+    public string UiLanguage { get; set; } = "client";
+
+    public string SelectedThemeId { get; set; } = "mirageui-white";
+
+    public List<SavedTheme> Themes { get; set; } = [];
+
     public bool Enabled { get; set; } = true;
 
     public bool IsCollapsed { get; set; }
@@ -86,6 +92,12 @@ public sealed class Configuration
     public float SlotPadding { get; set; } = 2f;
 
     public float WindowPadding { get; set; } = 15f;
+
+    public const float MinWindowBlurStrength = 0f;
+
+    public const float MaxWindowBlurStrength = 8f;
+
+    public float WindowBlurStrength { get; set; }
 
     public float WindowBgRed { get; set; }
 
@@ -165,6 +177,12 @@ public sealed class Configuration
 
     public float TooltipPadding { get; set; } = 8f;
 
+    public const float MinTooltipTextScale = 0.5f;
+
+    public const float MaxTooltipTextScale = 2f;
+
+    public float TooltipTextScale { get; set; } = 1f;
+
     public ContextMenuStyleConfig ContextMenu { get; set; } = ContextMenuStyleConfig.CreateDefault();
 
     public ContextMenuItemsConfig ContextMenuItems { get; set; } = ContextMenuItemsConfig.CreateDefault();
@@ -241,6 +259,9 @@ public sealed class Configuration
     public Vector4 EditModeWindowBorderColor =>
         new(EditModeWindowBorderRed, EditModeWindowBorderGreen, EditModeWindowBorderBlue, EditModeWindowBorderAlpha);
 
+    public void SetWindowBlurStrength(float strength) =>
+        WindowBlurStrength = Math.Clamp(strength, MinWindowBlurStrength, MaxWindowBlurStrength);
+
     public void SetWindowBgColor(Vector4 color)
     {
         WindowBgRed = color.X;
@@ -307,6 +328,9 @@ public sealed class Configuration
         TooltipTextBlue = color.Z;
         TooltipTextAlpha = color.W;
     }
+
+    public void SetTooltipTextScale(float scale) =>
+        TooltipTextScale = Math.Clamp(scale, MinTooltipTextScale, MaxTooltipTextScale);
 
     public void SetEditModeWindowBgColor(Vector4 color)
     {
@@ -396,6 +420,8 @@ public sealed class Configuration
 
         SetSlotOutlineThickness(SlotOutlineThickness);
         SetCornerBadgeScale(CornerBadgeScale);
+        SetTooltipTextScale(TooltipTextScale);
+        SetWindowBlurStrength(WindowBlurStrength);
 
         if (Pages is null)
             return;
@@ -455,4 +481,13 @@ public sealed class Configuration
         while (page.Slots.Count < slotCount)
             page.Slots.Add(new PanelSlot());
     }
+}
+
+public sealed class SavedTheme
+{
+    public string Id { get; set; } = string.Empty;
+
+    public string Name { get; set; } = string.Empty;
+
+    public string Json { get; set; } = string.Empty;
 }

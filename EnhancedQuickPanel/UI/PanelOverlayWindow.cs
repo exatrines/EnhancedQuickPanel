@@ -41,6 +41,7 @@ public sealed class PanelOverlayWindow : Window
     {
         IsOpen = true;
         RespectCloseHotkey = false;
+        AllowBackgroundBlur = false;
     }
 
     public override bool DrawConditions() =>
@@ -78,6 +79,7 @@ public sealed class PanelOverlayWindow : Window
             return;
 
         Config.EnsureDefaults();
+        DrawWindowBlur();
         if (_selectedSlotIndex >= Config.SlotsPerPage)
             _selectedSlotIndex = 0;
 
@@ -768,6 +770,26 @@ public sealed class PanelOverlayWindow : Window
         PanelContextMenu.SetSlotContext(page, index);
     }
 
+    private static void DrawWindowBlur()
+    {
+        if (Config.WindowBlurStrength <= 0f)
+            return;
+
+        if (ImGui.GetWindowViewport().ID != ImGui.GetMainViewport().ID)
+            return;
+
+        var min = ImGui.GetWindowPos();
+        ImGuiHelpers.PrependBlurBehind(
+            ImGui.GetWindowDrawList(),
+            min,
+            min + ImGui.GetWindowSize(),
+            blurStrength: Config.WindowBlurStrength,
+            rounding: WindowBorderRounding,
+            tintColor: default,
+            luminosityColor: default,
+            noiseOpacity: 0f);
+    }
+
     private static void DrawSlotTooltip(string tooltip, Vector2 slotTopLeft, Vector2 slotSize)
     {
         const float gapPixels = 12f;
@@ -781,9 +803,13 @@ public sealed class PanelOverlayWindow : Window
             ImGui.PushStyleVar(ImGuiStyleVar.PopupRounding, 8f);
             ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(Config.TooltipPadding, Config.TooltipPadding));
             ImGui.BeginTooltip();
-            ImGui.PushTextWrapPos(ImGui.GetFontSize() * 35f);
-            ImGui.TextUnformatted(tooltip);
-            ImGui.PopTextWrapPos();
+            using (PanelRasterFonts.PushTooltip(Config.TooltipTextScale))
+            {
+                ImGui.PushTextWrapPos(ImGui.GetFontSize() * 35f);
+                ImGui.TextUnformatted(tooltip);
+                ImGui.PopTextWrapPos();
+            }
+
             ImGui.EndTooltip();
             ImGui.PopStyleVar(3);
         }
