@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.5.0.0] - 2026-12-05
+
+### Added
+
+- Added page shortcuts. A slot opens a panel page by number, drawn at its display size. Style settings set the background and text colors, and a slot can override either color
+
+### Changed
+
+- Corner icon, slot outline, and page shortcut settings use the same group headings as cooldown and stack count
+
 ## [1.4.1.0] - 2026-10-30
 
 ### Changed

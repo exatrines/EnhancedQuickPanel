@@ -15,6 +15,8 @@ internal static unsafe class SlotTooltipResolver
             return ResolvePluginTooltip(slot);
         if (slot.Kind == PanelSlotKind.Dalamud)
             return DalamudShortcuts.DisplayName(slot);
+        if (slot.Kind == PanelSlotKind.EqpShortcut)
+            return EqpShortcuts.Tooltip(slot);
 
         if (!string.IsNullOrWhiteSpace(slot.Label))
             return slot.Label.Trim();

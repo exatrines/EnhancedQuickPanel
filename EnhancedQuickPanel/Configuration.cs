@@ -151,6 +151,26 @@ public sealed class Configuration
 
     public float SlotOutlineThickness { get; set; } = 2f;
 
+    public const float PageShortcutBgChannel = 61f / 255f;
+
+    public const float PageShortcutBgAlphaDefault = 26f / 255f;
+
+    public float PageShortcutBgRed { get; set; } = PageShortcutBgChannel;
+
+    public float PageShortcutBgGreen { get; set; } = PageShortcutBgChannel;
+
+    public float PageShortcutBgBlue { get; set; } = PageShortcutBgChannel;
+
+    public float PageShortcutBgAlpha { get; set; } = PageShortcutBgAlphaDefault;
+
+    public float PageShortcutTextRed { get; set; } = 1f;
+
+    public float PageShortcutTextGreen { get; set; } = 1f;
+
+    public float PageShortcutTextBlue { get; set; } = 1f;
+
+    public float PageShortcutTextAlpha { get; set; } = 1f;
+
     public float SelectedSlotBorderRed { get; set; } = 0.26f;
 
     public float SelectedSlotBorderGreen { get; set; } = 0.59f;
@@ -243,6 +263,12 @@ public sealed class Configuration
     public Vector4 SlotOutlineColor =>
         new(SlotOutlineRed, SlotOutlineGreen, SlotOutlineBlue, SlotOutlineAlpha);
 
+    public Vector4 PageShortcutBgColor =>
+        new(PageShortcutBgRed, PageShortcutBgGreen, PageShortcutBgBlue, PageShortcutBgAlpha);
+
+    public Vector4 PageShortcutTextColor =>
+        new(PageShortcutTextRed, PageShortcutTextGreen, PageShortcutTextBlue, PageShortcutTextAlpha);
+
     public Vector4 SelectedSlotBorderColor =>
         new(SelectedSlotBorderRed, SelectedSlotBorderGreen, SelectedSlotBorderBlue, SelectedSlotBorderAlpha);
 
@@ -312,6 +338,22 @@ public sealed class Configuration
             thickness,
             SlotOutlineDrawer.MinThickness,
             SlotOutlineDrawer.MaxThickness);
+
+    public void SetPageShortcutBgColor(Vector4 color)
+    {
+        PageShortcutBgRed = color.X;
+        PageShortcutBgGreen = color.Y;
+        PageShortcutBgBlue = color.Z;
+        PageShortcutBgAlpha = color.W;
+    }
+
+    public void SetPageShortcutTextColor(Vector4 color)
+    {
+        PageShortcutTextRed = color.X;
+        PageShortcutTextGreen = color.Y;
+        PageShortcutTextBlue = color.Z;
+        PageShortcutTextAlpha = color.W;
+    }
 
     public void SetTooltipBgColor(Vector4 color)
     {
@@ -391,11 +433,17 @@ public sealed class Configuration
         if (Pages.Count == 0)
             Pages.Add(CreateEmptyPage(SlotsPerPage, T("page.defaultName", 1)));
 
+        var pageIds = new HashSet<string>(StringComparer.Ordinal);
         for (var i = 0; i < Pages.Count; i++)
         {
             FillPageSlots(Pages[i], SlotsPerPage);
             if (string.IsNullOrWhiteSpace(Pages[i].Name))
                 Pages[i].Name = T("page.defaultName", i + 1);
+            if (string.IsNullOrWhiteSpace(Pages[i].Id) || !pageIds.Add(Pages[i].Id))
+            {
+                Pages[i].Id = Guid.NewGuid().ToString("N");
+                pageIds.Add(Pages[i].Id);
+            }
         }
 
         CooldownLabelStyle ??= OverlayLabelStyleConfig.CreateDefaultText();
@@ -468,6 +516,7 @@ public sealed class Configuration
     {
         var page = new PanelPage
         {
+            Id = Guid.NewGuid().ToString("N"),
             Name = name ?? string.Empty,
         };
 

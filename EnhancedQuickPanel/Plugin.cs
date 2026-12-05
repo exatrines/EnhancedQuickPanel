@@ -96,6 +96,9 @@ public sealed class Plugin : IDalamudPlugin
 
     internal static void ToggleOverlay() => _overlayUi?.ToggleVisibility();
 
+    internal static bool TrySelectPage(string pageId) =>
+        _overlayUi?.SelectPageById(pageId) == true;
+
     internal static void ToggleConfig()
     {
         if (_configUi == null)

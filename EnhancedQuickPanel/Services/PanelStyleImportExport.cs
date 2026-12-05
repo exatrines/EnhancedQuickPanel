@@ -195,6 +195,22 @@ internal static class PanelStyleImportExport
 
         public float TooltipTextScale { get; set; } = 1f;
 
+        public float PageShortcutBgRed { get; set; } = Configuration.PageShortcutBgChannel;
+
+        public float PageShortcutBgGreen { get; set; } = Configuration.PageShortcutBgChannel;
+
+        public float PageShortcutBgBlue { get; set; } = Configuration.PageShortcutBgChannel;
+
+        public float PageShortcutBgAlpha { get; set; } = Configuration.PageShortcutBgAlphaDefault;
+
+        public float PageShortcutTextRed { get; set; } = 1f;
+
+        public float PageShortcutTextGreen { get; set; } = 1f;
+
+        public float PageShortcutTextBlue { get; set; } = 1f;
+
+        public float PageShortcutTextAlpha { get; set; } = 1f;
+
         public ContextMenuStyleConfig ContextMenu { get; set; } = ContextMenuStyleConfig.CreateDefault();
 
         public PanelUiStyleConfig PanelUi { get; set; } = PanelUiStyleConfig.CreateDefault();
@@ -259,6 +275,14 @@ internal static class PanelStyleImportExport
                 TooltipTextAlpha = config.TooltipTextAlpha,
                 TooltipPadding = config.TooltipPadding,
                 TooltipTextScale = config.TooltipTextScale,
+                PageShortcutBgRed = config.PageShortcutBgRed,
+                PageShortcutBgGreen = config.PageShortcutBgGreen,
+                PageShortcutBgBlue = config.PageShortcutBgBlue,
+                PageShortcutBgAlpha = config.PageShortcutBgAlpha,
+                PageShortcutTextRed = config.PageShortcutTextRed,
+                PageShortcutTextGreen = config.PageShortcutTextGreen,
+                PageShortcutTextBlue = config.PageShortcutTextBlue,
+                PageShortcutTextAlpha = config.PageShortcutTextAlpha,
                 ContextMenu = Clone(config.ContextMenu),
                 PanelUi = Clone(config.PanelUi),
                 CooldownLabelStyle = Clone(config.CooldownLabelStyle),
@@ -314,6 +338,14 @@ internal static class PanelStyleImportExport
             config.TooltipTextAlpha = TooltipTextAlpha;
             config.TooltipPadding = TooltipPadding;
             config.SetTooltipTextScale(TooltipTextScale);
+            config.PageShortcutBgRed = PageShortcutBgRed;
+            config.PageShortcutBgGreen = PageShortcutBgGreen;
+            config.PageShortcutBgBlue = PageShortcutBgBlue;
+            config.PageShortcutBgAlpha = PageShortcutBgAlpha;
+            config.PageShortcutTextRed = PageShortcutTextRed;
+            config.PageShortcutTextGreen = PageShortcutTextGreen;
+            config.PageShortcutTextBlue = PageShortcutTextBlue;
+            config.PageShortcutTextAlpha = PageShortcutTextAlpha;
             config.ContextMenu = Clone(ContextMenu);
             config.PanelUi = Clone(PanelUi);
             config.CooldownLabelStyle = Clone(CooldownLabelStyle);

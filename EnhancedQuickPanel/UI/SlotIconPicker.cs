@@ -654,7 +654,8 @@ internal static class SlotIconPicker
         {
             if (previewIcon.IsValid)
                 DrawIconInRect(previewIcon.IconId, min, max);
-            else if (!DalamudShortcuts.TryDrawIcon(drawList, min, max, slot, ImGui.GetColorU32(ImGuiCol.Text)))
+            else if (!DalamudShortcuts.TryDrawIcon(drawList, min, max, slot, ImGui.GetColorU32(ImGuiCol.Text))
+                && !EqpShortcuts.TryDrawIcon(drawList, min, max, slot, ImGui.GetColorU32(ImGuiCol.Text)))
             {
                 var text = "?";
                 var textSize = ImGui.CalcTextSize(text);

@@ -87,6 +87,7 @@ internal static unsafe class MacroSlotResolver
     public static void ApplyMacroSlot(PanelSlot slot, byte macroSet, byte macroIndex)
     {
         slot.Kind = PanelSlotKind.Macro;
+        slot.ResetEqpShortcut();
         slot.MacroSet = macroSet;
         slot.MacroIndex = macroIndex;
         slot.CommandId = EncodeQuickPanelMacroCommandId(macroSet, macroIndex);

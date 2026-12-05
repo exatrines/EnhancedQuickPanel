@@ -8,6 +8,7 @@ public enum PanelSlotKind
     TextCommand = 3,
     Plugin = 4,
     Dalamud = 5,
+    EqpShortcut = 6,
 }
 
 public enum DalamudShortcutKind
@@ -58,6 +59,32 @@ public sealed class PanelSlot
     public string TextBody { get; set; } = string.Empty;
 
     public DalamudShortcutKind DalamudShortcut { get; set; } = DalamudShortcutKind.Plugins;
+
+    public string PageId { get; set; } = string.Empty;
+
+    public bool PageUseCustomBg { get; set; }
+
+    public float PageBgRed { get; set; } = Configuration.PageShortcutBgChannel;
+
+    public float PageBgGreen { get; set; } = Configuration.PageShortcutBgChannel;
+
+    public float PageBgBlue { get; set; } = Configuration.PageShortcutBgChannel;
+
+    public float PageBgAlpha { get; set; } = Configuration.PageShortcutBgAlphaDefault;
+
+    public bool PageUseCustomText { get; set; }
+
+    public float PageTextRed { get; set; } = 1f;
+
+    public float PageTextGreen { get; set; } = 1f;
+
+    public float PageTextBlue { get; set; } = 1f;
+
+    public float PageTextAlpha { get; set; } = 1f;
+
+    public Vector4 PageBgColor => new(PageBgRed, PageBgGreen, PageBgBlue, PageBgAlpha);
+
+    public Vector4 PageTextColor => new(PageTextRed, PageTextGreen, PageTextBlue, PageTextAlpha);
 
     public string PluginInternalName { get; set; } = string.Empty;
     public string PluginWorkingPluginId { get; set; } = string.Empty;
@@ -126,6 +153,7 @@ public sealed class PanelSlot
             PanelSlotKind.TextCommand => !string.IsNullOrWhiteSpace(TextBody),
             PanelSlotKind.Dalamud => DalamudShortcut != DalamudShortcutKind.None,
             PanelSlotKind.Plugin => !string.IsNullOrWhiteSpace(PluginInternalName),
+            PanelSlotKind.EqpShortcut => !string.IsNullOrWhiteSpace(PageId),
             _ => false,
         };
 
@@ -135,6 +163,7 @@ public sealed class PanelSlot
         BadgeTopRightLook ??= new();
         BadgeBottomLeftLook ??= new();
         BadgeBottomRightLook ??= new();
+        PageId ??= string.Empty;
         SanitizePluginShortcut();
         SanitizeDalamudShortcut();
     }
@@ -169,6 +198,7 @@ public sealed class PanelSlot
         MacroIndex = 0;
         ResetPluginShortcut();
         ResetDalamudShortcut();
+        ResetEqpShortcut();
         ClearCornerBadges();
         ClearOutline();
     }
@@ -184,6 +214,17 @@ public sealed class PanelSlot
         (Label, other.Label) = (other.Label, Label);
         (TextBody, other.TextBody) = (other.TextBody, TextBody);
         (DalamudShortcut, other.DalamudShortcut) = (other.DalamudShortcut, DalamudShortcut);
+        (PageId, other.PageId) = (other.PageId, PageId);
+        (PageUseCustomBg, other.PageUseCustomBg) = (other.PageUseCustomBg, PageUseCustomBg);
+        (PageBgRed, other.PageBgRed) = (other.PageBgRed, PageBgRed);
+        (PageBgGreen, other.PageBgGreen) = (other.PageBgGreen, PageBgGreen);
+        (PageBgBlue, other.PageBgBlue) = (other.PageBgBlue, PageBgBlue);
+        (PageBgAlpha, other.PageBgAlpha) = (other.PageBgAlpha, PageBgAlpha);
+        (PageUseCustomText, other.PageUseCustomText) = (other.PageUseCustomText, PageUseCustomText);
+        (PageTextRed, other.PageTextRed) = (other.PageTextRed, PageTextRed);
+        (PageTextGreen, other.PageTextGreen) = (other.PageTextGreen, PageTextGreen);
+        (PageTextBlue, other.PageTextBlue) = (other.PageTextBlue, PageTextBlue);
+        (PageTextAlpha, other.PageTextAlpha) = (other.PageTextAlpha, PageTextAlpha);
         (BadgeTopLeft, other.BadgeTopLeft) = (other.BadgeTopLeft, BadgeTopLeft);
         (BadgeTopRight, other.BadgeTopRight) = (other.BadgeTopRight, BadgeTopRight);
         (BadgeBottomLeft, other.BadgeBottomLeft) = (other.BadgeBottomLeft, BadgeBottomLeft);
@@ -359,6 +400,43 @@ public sealed class PanelSlot
     public void ResetDalamudShortcut() =>
         DalamudShortcut = DalamudShortcutKind.Plugins;
 
+    public void ResetEqpShortcut()
+    {
+        PageId = string.Empty;
+        PageUseCustomBg = false;
+        PageBgRed = Configuration.PageShortcutBgChannel;
+        PageBgGreen = Configuration.PageShortcutBgChannel;
+        PageBgBlue = Configuration.PageShortcutBgChannel;
+        PageBgAlpha = Configuration.PageShortcutBgAlphaDefault;
+        PageUseCustomText = false;
+        PageTextRed = 1f;
+        PageTextGreen = 1f;
+        PageTextBlue = 1f;
+        PageTextAlpha = 1f;
+    }
+
+    public void SetPageBg(Vector4 color)
+    {
+        PageUseCustomBg = true;
+        PageBgRed = color.X;
+        PageBgGreen = color.Y;
+        PageBgBlue = color.Z;
+        PageBgAlpha = color.W;
+    }
+
+    public void ClearPageBg() => PageUseCustomBg = false;
+
+    public void SetPageText(Vector4 color)
+    {
+        PageUseCustomText = true;
+        PageTextRed = color.X;
+        PageTextGreen = color.Y;
+        PageTextBlue = color.Z;
+        PageTextAlpha = color.W;
+    }
+
+    public void ClearPageText() => PageUseCustomText = false;
+
     public void ResetPluginShortcut()
     {
         PluginInternalName = string.Empty;
@@ -452,6 +530,8 @@ public sealed class SlotCornerLook
 
 public sealed class PanelPage
 {
+    public string Id { get; set; } = string.Empty;
+
     public string Name { get; set; } = string.Empty;
 
     public List<PanelSlot> Slots { get; set; } = [];

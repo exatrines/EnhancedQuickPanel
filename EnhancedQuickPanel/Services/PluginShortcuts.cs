@@ -192,6 +192,7 @@ internal static class PluginShortcuts
         slot.MacroSet = 0;
         slot.MacroIndex = 0;
         slot.ResetDalamudShortcut();
+        slot.ResetEqpShortcut();
         if (slot.Kind != PanelSlotKind.Plugin || nameChanged)
         {
             slot.ResetPluginShortcut();

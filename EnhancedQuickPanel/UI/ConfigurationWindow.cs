@@ -606,7 +606,8 @@ public sealed class ConfigurationWindow : Window
         }
 
         var cornerBadge = Config.CornerBadgeColor;
-        if (MirageUi.ColorEdit4(T("config.style.cornerBadge"), ref cornerBadge))
+        MirageUi.Text(T("config.style.cornerBadge"), MirageUi.Color.Secondary);
+        if (MirageUi.ColorEdit4(T("config.style.color"), ref cornerBadge, id: "eqpCornerBadge"))
         {
             Config.SetCornerBadgeColor(cornerBadge);
             changed = true;
@@ -625,7 +626,8 @@ public sealed class ConfigurationWindow : Window
         }
 
         var slotOutline = Config.SlotOutlineColor;
-        if (MirageUi.ColorEdit4(T("config.style.slotOutline"), ref slotOutline))
+        MirageUi.Text(T("config.style.slotOutline"), MirageUi.Color.Secondary);
+        if (MirageUi.ColorEdit4(T("config.style.color"), ref slotOutline, id: "eqpSlotOutline"))
         {
             Config.SetSlotOutlineColor(slotOutline);
             changed = true;
@@ -640,6 +642,22 @@ public sealed class ConfigurationWindow : Window
                 id: "eqpSlotOutlineThickness"))
         {
             Config.SetSlotOutlineThickness(slotOutlineThickness);
+            changed = true;
+        }
+
+        MirageUi.Text(T("config.style.pageShortcut"), MirageUi.Color.Secondary);
+
+        var pageBg = Config.PageShortcutBgColor;
+        if (MirageUi.ColorEdit4(T("config.style.pageShortcutBg"), ref pageBg, id: "eqpPageShortcutBg"))
+        {
+            Config.SetPageShortcutBgColor(pageBg);
+            changed = true;
+        }
+
+        var pageText = Config.PageShortcutTextColor;
+        if (MirageUi.ColorEdit4(T("config.style.pageShortcutText"), ref pageText, id: "eqpPageShortcutText"))
+        {
+            Config.SetPageShortcutTextColor(pageText);
             changed = true;
         }
 

@@ -48,6 +48,7 @@ internal static class DalamudShortcuts
         slot.MacroSet = 0;
         slot.MacroIndex = 0;
         slot.ResetPluginShortcut();
+        slot.ResetEqpShortcut();
         slot.Kind = PanelSlotKind.Dalamud;
         slot.DalamudShortcut = entry.Kind;
         slot.TextBody = string.Empty;

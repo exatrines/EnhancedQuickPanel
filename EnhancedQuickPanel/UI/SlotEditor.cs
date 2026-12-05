@@ -11,6 +11,7 @@ internal enum SlotEditorContent
 {
     TextCommand,
     Dalamud,
+    EqpShortcut,
     Plugin,
     Action,
     Item,
@@ -26,6 +27,7 @@ internal static class SlotEditor
     [
         SlotEditorContent.TextCommand,
         SlotEditorContent.Dalamud,
+        SlotEditorContent.EqpShortcut,
         SlotEditorContent.Plugin,
         SlotEditorContent.Action,
         SlotEditorContent.Item,
@@ -71,6 +73,9 @@ internal static class SlotEditor
                     break;
                 case SlotEditorContent.Dalamud:
                     DalamudShortcutPicker.DrawEmbedded(slot);
+                    break;
+                case SlotEditorContent.EqpShortcut:
+                    EqpShortcutPicker.DrawEmbedded(slot);
                     break;
                 case SlotEditorContent.Plugin:
                     using (PanelUiTextStyle.PushText(Config.PanelUi))
@@ -336,6 +341,7 @@ internal static class SlotEditor
         slot.MacroIndex = 0;
         slot.ResetPluginShortcut();
         slot.ResetDalamudShortcut();
+        slot.ResetEqpShortcut();
         slot.Kind = string.IsNullOrWhiteSpace(slot.TextBody)
             ? PanelSlotKind.Empty
             : PanelSlotKind.TextCommand;
@@ -376,6 +382,7 @@ internal static class SlotEditor
         {
             SlotEditorContent.TextCommand => T("slot.kind.textCommand"),
             SlotEditorContent.Dalamud => T("slot.kind.dalamud"),
+            SlotEditorContent.EqpShortcut => T("slot.kind.eqpShortcut"),
             SlotEditorContent.Plugin => T("slot.kind.plugin"),
             SlotEditorContent.Action => T("slot.kind.action"),
             SlotEditorContent.Item => T("slot.kind.item"),
@@ -391,6 +398,7 @@ internal static class SlotEditor
         {
             PanelSlotKind.Plugin => SlotEditorContent.Plugin,
             PanelSlotKind.Dalamud => SlotEditorContent.Dalamud,
+            PanelSlotKind.EqpShortcut => SlotEditorContent.EqpShortcut,
             PanelSlotKind.Macro => SlotEditorContent.Macro,
             PanelSlotKind.Action => InferActionContent(
                 (RaptureHotbarModule.HotbarSlotType)slot.CommandType),
@@ -418,6 +426,9 @@ internal static class SlotEditor
 
         if (content == SlotEditorContent.Plugin)
             return PluginShortcutEditor.DisplayName(slot);
+
+        if (content == SlotEditorContent.EqpShortcut)
+            return EqpShortcuts.DisplayName(slot);
 
         if (!string.IsNullOrWhiteSpace(slot.Label))
             return slot.Label.Trim();

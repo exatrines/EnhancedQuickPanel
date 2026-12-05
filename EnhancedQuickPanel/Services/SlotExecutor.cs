@@ -49,6 +49,9 @@ internal static class SlotExecutor
             case PanelSlotKind.Dalamud:
                 DalamudShortcuts.Execute(slot);
                 break;
+            case PanelSlotKind.EqpShortcut:
+                EqpShortcuts.Execute(slot);
+                break;
         }
     }
 

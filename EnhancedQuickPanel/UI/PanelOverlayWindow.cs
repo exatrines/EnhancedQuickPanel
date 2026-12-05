@@ -269,6 +269,28 @@ public sealed class PanelOverlayWindow : Window
         RequestCommit(_editingAtDrawStart);
     }
 
+    internal bool SelectPageById(string pageId)
+    {
+        Config.EnsureDefaults();
+        var index = -1;
+        for (var i = 0; i < Config.Pages.Count; i++)
+        {
+            if (Config.Pages[i].Id == pageId)
+            {
+                index = i;
+                break;
+            }
+        }
+
+        if (index < 0)
+            return false;
+
+        _selectedPage = index;
+        _selectionPage = index;
+        _selectedSlotIndex = -1;
+        return true;
+    }
+
     public void ToggleVisibility()
     {
         Config.EnsureDefaults();
@@ -645,8 +667,10 @@ public sealed class PanelOverlayWindow : Window
 
         var drawList = ImGui.GetWindowDrawList();
         var pluginVisual = PluginShortcuts.ResolveVisual(slot);
+        var pageMissing = EqpShortcuts.IsMissing(slot);
         var isGrayedOut = overlay.IsGrayedOut || cooldown.IsActive
-            || PluginShortcuts.IsDimmed(pluginVisual);
+            || PluginShortcuts.IsDimmed(pluginVisual)
+            || pageMissing;
         var iconTint = isGrayedOut
             ? ImGui.ColorConvertFloat4ToU32(new Vector4(0.5f, 0.5f, 0.5f, 1f))
             : uint.MaxValue;
@@ -666,6 +690,8 @@ public sealed class PanelOverlayWindow : Window
             drewIcon = TryDrawSlotIcon(drawList, topLeft, size, icon, iconTint);
         if (!drewIcon)
             drewIcon = DalamudShortcuts.TryDrawIcon(drawList, topLeft, topLeft + size, slot, iconTint);
+        if (!drewIcon)
+            drewIcon = EqpShortcuts.TryDrawIcon(drawList, topLeft, topLeft + size, slot, iconTint);
         if (!drewIcon && slot.Kind == PanelSlotKind.Plugin)
         {
             if (PluginShortcuts.IsIconDownloading(slot.PluginInternalName))
@@ -687,7 +713,7 @@ public sealed class PanelOverlayWindow : Window
             SlotCooldownRenderer.Draw(drawList, topLeft, topLeft + size, cooldown);
         if (pluginVisual == PluginShortcutVisual.Processing)
             DrawPluginProcessingOverlay(drawList, topLeft, topLeft + size);
-        if (pluginVisual == PluginShortcutVisual.Missing)
+        if (pluginVisual == PluginShortcutVisual.Missing || pageMissing)
             SlotChromeDrawer.DrawUnavailableMark(drawList, topLeft, topLeft + size);
 
         if (drewIcon && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))

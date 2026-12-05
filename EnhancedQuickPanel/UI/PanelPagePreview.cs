@@ -77,7 +77,8 @@ internal static class PanelPagePreview
         {
             SlotChromeDrawer.DrawIconFrame(drawList, topLeft, bottomRight, isGrayedOut);
         }
-        else if (DalamudShortcuts.TryDrawIcon(drawList, topLeft, bottomRight, slot, iconTint))
+        else if (DalamudShortcuts.TryDrawIcon(drawList, topLeft, bottomRight, slot, iconTint)
+            || EqpShortcuts.TryDrawIcon(drawList, topLeft, bottomRight, slot, iconTint))
         {
             SlotChromeDrawer.DrawIconFrame(drawList, topLeft, bottomRight, isGrayedOut);
         }

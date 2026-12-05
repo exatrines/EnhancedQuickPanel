@@ -429,6 +429,7 @@ internal static unsafe class SlotDragDropHandler
         slot.TextBody = string.Empty;
         slot.ResetPluginShortcut();
         slot.ResetDalamudShortcut();
+        slot.ResetEqpShortcut();
 
         if (resolvedType == RaptureHotbarModule.HotbarSlotType.Macro)
         {
